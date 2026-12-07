@@ -1,0 +1,37 @@
+name: Windows app (.exe)
+on:
+  push:
+    branches: [main]
+    paths: ['site/urboard.html', 'site/icon-512.png', 'native/windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: windows
+  cancel-in-progress: true
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the installer and the portable .exe
+        working-directory: native/windows
+        run: |
+          mkdir -p www && cp ../../site/urboard.html www/index.html && cp ../../site/icon-512.png www/icon.png
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: UrBoard-windows, path: native/windows/dist/*.exe }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: UrBoard for Windows (latest)
+          body: "Built from ${{ github.sha }}. UrBoard-Setup.exe installs it (Start menu icon); UrBoard-portable.exe runs without installing. Windows may say 'unknown publisher': More info → Run anyway."
+          files: |
+            native/windows/dist/UrBoard-Setup.exe
+            native/windows/dist/UrBoard-portable.exe
+          make_latest: true

@@ -1,0 +1,22 @@
+{
+  "name": "urboard",
+  "productName": "UrBoard",
+  "version": "1.0.0",
+  "description": "UrBoard for Windows: the board in its own window, no browser",
+  "author": "Frank",
+  "private": true,
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.urboard",
+    "productName": "UrBoard",
+    "files": ["main.js", "www/**"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"], "icon": "www/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "UrBoard-Setup.exe" },
+    "portable": { "artifactName": "UrBoard-portable.exe" }
+  }
+}

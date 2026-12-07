@@ -1,0 +1,4 @@
+# Netlify publishes site/ as it is (no build step). A push that doesn't change site/ is skipped, so it costs no credits.
+[build]
+  publish = "site"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/"

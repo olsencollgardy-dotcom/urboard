@@ -1,0 +1,6 @@
+{
+  "appId": "app.urboard",
+  "appName": "UrBoard",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
