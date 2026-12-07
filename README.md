@@ -5,7 +5,7 @@ Frank's day planner. One HTML file (`board.html`) is the whole app; everything e
 | Where | What | How it updates |
 |---|---|---|
 | Claude | the board as a Claude artifact (all features) | republished from `board.html` by Claude |
-| Website | https://urboard.netlify.app (`site/`) | Netlify publishes `site/` on every push that changes it |
+| Website | https://urboard.netlify.app (`site/`) | Netlify publishes `site/` only for commits whose message contains `[site]` (each publish = 15 of 300 monthly credits) |
 | Android | `UrBoard.apk` on the **android-latest** release | GitHub Actions builds it on every push |
 | Windows | `UrBoard-Setup.exe` / `UrBoard-portable.exe` on the **windows-latest** release | GitHub Actions builds it on every push |
 
