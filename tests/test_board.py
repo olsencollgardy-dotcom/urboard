@@ -2031,6 +2031,21 @@ with sync_playwright() as p:
     ad.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('chat').doc('cphone').set({title: 'z telefonu', at: '2026-12-08T17:00:00Z', upd: '2026-12-08T17:00:00Z', turns: [['przenieś matmę na wieczór', '', 'wait']]}) })()"""); ad.wait_for_timeout(2500)
     rt = (ad.evaluate("(window.__cols.chat.get('cphone') || {}).turns") or [[]])[0]
     check('v44 relay: the board in Claude answers a question that waits from the phone app, and the answer goes back into that chat', rt[:2] == ['przenieś matmę na wieczór', 'Matma przeniesiona na wieczór'] and len(rt) == 2 and 'przenieś matmę na wieczór' in (ad.evaluate('window.__lastPrompt') or ''), str(rt))
+    # Claude accounts: each board open in Claude says where it is; one account → a card in Profile, more → a tab of their own
+    ca = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, "window.__clRef = 'https://claude.ai/artifact/AbC123xyz'", url=PAGE + '#today'); ca.wait_for_timeout(4200)
+    me = ca.evaluate("(window.__cols.meta.get('cl-AbC123xyz') || null)")
+    check('v45 accounts: the board open in Claude records its link and when it was open (synced)', bool(me) and me.get('link') == 'https://claude.ai/artifact/AbC123xyz' and me.get('at'), str(me))
+    ca.evaluate("openSettings()"); ca.wait_for_timeout(200); ca.click('#setD [data-stab="prof"]'); ca.wait_for_timeout(200)
+    check('v45 accounts: one account → a card in Profile (open now, Open, log in to another)', ca.locator('#setD [data-pane="prof"] .clc .clrow').count() == 1 and 'Open now' in ca.inner_text('#setD [data-pane="prof"] .clc') and ca.locator('#setD .clc a[href="https://claude.ai/login"]').count() == 1 and ca.locator('#setD [data-stab="cl"]').count() == 0)
+    ca.evaluate("document.getElementById('setD').close()")
+    ca.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('meta').doc('cl-Second99').set({link: 'https://claude.ai/artifact/Second99', name: '', at: '2026-12-01T10:00:00Z'}) })()"""); ca.wait_for_timeout(200)
+    ca.evaluate("openSettings()"); ca.wait_for_timeout(200)
+    check('v45 accounts: more than one → their own tab under Account', ca.locator('#setD [data-stab="cl"]').count() == 1 and ca.locator('#setD [data-pane="prof"] .clc').count() == 0)
+    ca.click('#setD [data-stab="cl"]'); ca.wait_for_timeout(200)
+    check('v45 accounts: both listed, the open one first', ca.locator('#setD [data-pane="cl"] .clrow').count() == 2 and 'Open now' in ca.inner_text('#setD [data-pane="cl"] .clrow >> nth=0') and 'Last open' in ca.inner_text('#setD [data-pane="cl"] .clrow >> nth=1'))
+    ca.click('#setD [data-clren="cl-Second99"]'); ca.wait_for_timeout(100); ca.fill('#setD .mdin', 'Konto szkolne'); ca.press('#setD .mdin', 'Enter'); ca.wait_for_timeout(300)
+    check('v45 accounts: tap a name to rename it', ca.evaluate("window.__cols.meta.get('cl-Second99').name") == 'Konto szkolne' and 'Konto szkolne' in ca.inner_text('#setD [data-pane="cl"]'))
+    check('v45 accounts page no errors', not ca.errs, '; '.join(ca.errs))
     # Gmail through Claude: the profile lists what Claude found, most important first; a mail becomes a task
     ad.evaluate("""(async () => { const db = await window.claude.use('db');
       await db.collection('mail').doc('g1').set({subj: 'Newsletter tygodniowy', from: 'Sklep', why: '', imp: 1, at: '2026-12-07T08:00:00Z', url: 'https://mail.google.com/mail/u/0/#inbox/1'});

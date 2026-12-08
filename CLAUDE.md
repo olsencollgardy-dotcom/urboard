@@ -22,7 +22,9 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - **Never upload a zip to Netlify by hand.** Netlify publishes from this repo, so a manual upload doesn't match the repo and is replaced by the next push.
 5. **The Claude version.** The artifact "Frank's board" (slug `1c73471b-93ab-4257-8f4e-5d8bd1d0d926`) exists only on Frank's main Claude account, the one that has it in its artifacts.
    - On that account, after a change: run `list_files`, then `publish_files` with `index.html` set to `board.html` and `base_version` set to the live version.
-   - From any other account the artifact can't be reached. That is expected: it can't be shared, because it asks for full access to the computer. Leave it, and it gets republished the next time someone works on the main account. Never make a second copy.
+   - From any other account the artifact can't be reached. That is expected: it can't be shared, because it asks for full access to the computer. Leave it, and it gets republished the next time someone works on the main account.
+   - **Other accounts:** a copy titled "UrBoard" on another of Frank's Claude accounts is allowed only after Frank says yes for that account. At most one copy per account. It needs the Supabase connector on that account and Cloud sync turned on in the copy. A session on such an account republishes that account's copy (find it with `list_artifacts`) the same way. Never make a copy without his yes.
+   - **How the apps reach Claude without an API key:** a question asked in the phone/PC app waits in its chat (turn marked `wait`). Any board open in Claude picks it up, answers with that account's Claude plan, and the answer syncs back (`relay()` in board.html). Each board open in Claude records itself as `meta/cl-<id>` (`link`, `name`, `at`), and the apps list these under Settings → Claude accounts.
 
 ## Data (not in this repo)
 
