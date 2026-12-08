@@ -1,4 +1,4 @@
-const C='urboard-v9',F=['./','index.html','app/','app/index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='urboard-v10',F=['./','index.html','app/','app/index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 // network first (updates arrive), the saved copy when offline; other sites (Supabase, Dropbox) are never cached

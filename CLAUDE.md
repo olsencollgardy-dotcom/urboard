@@ -33,6 +33,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
   - `board_media`: clips and backgrounds, stored in 256 KB parts
   - `board_members`: `email`, `owner`
 - **Functions:** `board_push`, `board_snapshot`, `board_media_*`, `board_ping`, and `board_access` / `board_access_set`. The last two let owners manage who has access, from Settings → Sync → Who has access.
+- **Board collections** (in the artifact's database and synced as rows of `board_docs`): items, rhythms, plan, goals, habits, events, ideas, chat, skins, meta, trash, requests, notes, health (sleep log, meals, weekly menu).
 - **Who can read:** only logins listed in `board_members` can read anything (row-level security).
 - **Database changes** need the Supabase connector signed in to Frank's Supabase account.
 - **Email limits:** Supabase's built-in email only reaches people on Frank's Supabase team, and only about 2 an hour. No custom SMTP is set up yet.

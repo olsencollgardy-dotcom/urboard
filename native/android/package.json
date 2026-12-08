@@ -2,10 +2,11 @@
   "name": "urboard-android",
   "private": true,
   "version": "1.0.0",
-  "description": "UrBoard for Android: the board inside its own app (Capacitor), no browser",
+  "description": "UrBoard for Android: the board inside its own app (Capacitor), no browser; speech recognition for voice notes",
   "dependencies": {
     "@capacitor/android": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/core": "^7.0.0",
+    "@capacitor-community/speech-recognition": "^7.0.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
