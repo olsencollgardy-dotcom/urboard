@@ -17,7 +17,7 @@ The whole app is one HTML file, `board.html`, written in plain JavaScript. Every
 
 | Where | What | How it updates |
 |---|---|---|
-| Website | `site/`, built by `build.py` | Netlify publishes `site/` from this repo |
+| Website | `site/`, built by `build.py` | Netlify publishes `site/` from the `live` branch |
 | Android | `native/android` (Capacitor) | GitHub Actions builds the APK. At start, the app loads the newest board from the website |
 | Windows | `native/windows` (Electron) | GitHub Actions builds the .exe. At start, the app loads the newest board from the website |
 | Claude | the board as a Claude artifact, on the owner's account | republished from `board.html` |
