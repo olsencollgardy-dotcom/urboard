@@ -10,15 +10,15 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - Keep it one file, and keep the structure and style that are already there.
    - Every on-screen text goes through `t('English text')` and needs a Polish entry in the `PL` dictionary. The tests check this.
 2. **Test** with `python3 tests/test_board.py`.
-   - It runs Playwright with Chromium, takes about 7 minutes and does about 525 checks.
+   - It runs Playwright with Chromium, takes about 11 minutes and does about 630 checks (give it a 20-minute timeout, or run it in the background).
    - Add a check for anything new.
-   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…".
+   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…".
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
 4. **Push** to `main`, then publish when the change is finished:
    - **Pushing to `main`** publishes nothing and costs nothing. Use it for work in progress, tests and docs.
    - **Publishing is OFF for now** (Frank's call, 8 Dec 2026: credits were nearly gone, and at 0 Netlify takes the whole site offline until the cycle resets on 6 Jan). `netlify.toml` skips every push. Don't publish or change that until Frank says so; push to `main` only. The Android and Windows apps still get each new board through their GitHub builds.
    - **To publish (only when Frank turns it back on):** put `[site]` in the commit message, push to `main`, then run `git push origin main:live`. Netlify builds a push only when it is on `live` or says `[site]` (see `netlify.toml`), so this works whichever branch Netlify uses for production. Each publish costs 15 of the 300 free credits a month, so publish once per finished change, not after every small fix.
-   - **The Android and Windows apps** load the newest board from the website each time they start. People only need to install a new APK or .exe when something in `native/` changes. GitHub Actions builds both apps and puts them on the `android-latest` and `windows-latest` releases.
+   - **The Android and Windows apps** load the newest board each time they start, from GitHub (`site/` on `main`) or the website, whichever is newer. So a push to `main` reaches them for free, while publishing is off. People only need to install a new APK or .exe when something in `native/` changes. GitHub Actions builds both apps and puts them on the `android-latest` and `windows-latest` releases.
    - **Never upload a zip to Netlify by hand.** Netlify publishes from this repo, so a manual upload doesn't match the repo and is replaced by the next push.
 5. **The Claude version.** The artifact "Frank's board" (slug `1c73471b-93ab-4257-8f4e-5d8bd1d0d926`) exists only on Frank's main Claude account, the one that has it in its artifacts.
    - On that account, after a change: run `list_files`, then `publish_files` with `index.html` set to `board.html` and `base_version` set to the live version.
