@@ -38,6 +38,12 @@ def rings(S, bg=(11, 11, 15, 255), k=1.0):
     return im.resize((S, S), Image.LANCZOS)
 for n in (192, 512):
     rings(n).save(D + f'icon-{n}.png')
+# Windows: a rounded square (smooth, anti-aliased corners, transparent outside) and an .ico with every size Windows shows
+def winicon(S):
+    S4 = S * 4; base = rings(S4, k=.9); m = Image.new('L', (S4, S4), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, S4 - 1, S4 - 1], radius=int(S4 * .225), fill=255)
+    out = Image.new('RGBA', (S4, S4), (0, 0, 0, 0)); out.paste(base, (0, 0), m); return out.resize((S, S), Image.LANCZOS)
+W = winicon(1024); W.resize((512, 512), Image.LANCZOS).save(D + 'icon-win.png')
+W.save(D + 'icon-win.ico', sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)])
 A = os.path.join(HERE, 'native', 'android', 'assets') + '/'  # the Android app's icon (adaptive: rings in the middle, plain background)
 if os.path.isdir(A):
     rings(1024).save(A + 'icon-only.png'); rings(1024, bg=(0, 0, 0, 0), k=.72).save(A + 'icon-foreground.png'); Image.new('RGBA', (1024, 1024), (11, 11, 15, 255)).save(A + 'icon-background.png')

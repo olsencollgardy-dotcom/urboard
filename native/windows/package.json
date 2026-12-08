@@ -26,7 +26,7 @@
         "nsis",
         "portable"
       ],
-      "icon": "www/icon.png"
+      "icon": "www/icon.ico"
     },
     "nsis": {
       "oneClick": true,

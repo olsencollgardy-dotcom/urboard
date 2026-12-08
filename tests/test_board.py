@@ -2045,6 +2045,8 @@ with sync_playwright() as p:
     check('v45 accounts: both listed, the open one first', ca.locator('#setD [data-pane="cl"] .clrow').count() == 2 and 'Open now' in ca.inner_text('#setD [data-pane="cl"] .clrow >> nth=0') and 'Last open' in ca.inner_text('#setD [data-pane="cl"] .clrow >> nth=1'))
     ca.click('#setD [data-clren="cl-Second99"]'); ca.wait_for_timeout(100); ca.fill('#setD .mdin', 'Konto szkolne'); ca.press('#setD .mdin', 'Enter'); ca.wait_for_timeout(300)
     check('v45 accounts: tap a name to rename it', ca.evaluate("window.__cols.meta.get('cl-Second99').name") == 'Konto szkolne' and 'Konto szkolne' in ca.inner_text('#setD [data-pane="cl"]'))
+    hr = ca.evaluate("decodeURIComponent((document.querySelector('#setD [data-pane=\"cl\"] #clSet') || {}).href || '')")
+    check('v46 accounts: one tap opens Claude with a ready set-up message (repo, one copy approved, Supabase + sync steps)', hr.startswith('https://claude.ai/new?q=') and 'olsencollgardy-dotcom/urboard' in hr and 'I approve one copy on this account' in hr and 'Cloud sync' in hr and ca.is_visible('#setD [data-pane="cl"] #clCopy'), hr[:120])
     check('v45 accounts page no errors', not ca.errs, '; '.join(ca.errs))
     # Gmail through Claude: the profile lists what Claude found, most important first; a mail becomes a task
     ad.evaluate("""(async () => { const db = await window.claude.use('db');

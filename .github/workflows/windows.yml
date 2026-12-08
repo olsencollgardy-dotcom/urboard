@@ -2,7 +2,7 @@ name: Windows app (.exe)
 on:
   push:
     branches: [main]
-    paths: ['site/urboard.html', 'site/icon-512.png', 'native/windows/**', '.github/workflows/windows.yml']
+    paths: ['site/urboard.html', 'site/icon-win.png', 'site/icon-win.ico', 'native/windows/**', '.github/workflows/windows.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       - name: Build the installer and the portable .exe
         working-directory: native/windows
         run: |
-          mkdir -p www && cp ../../site/urboard.html www/board.html && cp ../../site/icon-512.png www/icon.png && cp ../../site/version.json www/version.json
+          mkdir -p www && cp ../../site/urboard.html www/board.html && cp ../../site/icon-win.png www/icon.png && cp ../../site/icon-win.ico www/icon.ico && cp ../../site/version.json www/version.json
           npm install --no-audit --no-fund
           npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
