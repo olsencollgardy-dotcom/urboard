@@ -42,7 +42,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - **Ask Frank first** before:
   - security or access changes, or adding people
   - sign-ups, or sending anything
-  - spending money or credits beyond a normal `[site]` publish
+  - spending money or credits beyond a normal publish to `live`
 - **No secrets in this repo.** Frank pastes keys into Supabase or Netlify himself.
 - **This repo is public.** Never commit personal data: real tasks, emails, names, reference numbers or screenshots of the real board. Tests and examples use made-up data only.
 - **Behind a proxy**, `gh` commands that use GraphQL may be blocked. Use `gh api` (REST) for releases and `gh run list` for builds.
