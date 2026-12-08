@@ -1185,6 +1185,8 @@ with sync_playwright() as p:
             if fn == 'board_snaps': return ok([{'data': {'notes': [{'id': 'from-history', 't': 'Back from history', 'cat': 'other'}]}}])
             if fn == 'board_media_have': return ok(0)
             return route.fulfill(status=204, headers={'Access-Control-Allow-Origin': '*'}, body='')
+        if u.path == '/functions/v1/board-wake':
+            srv.setdefault('wake', []).append(req.post_data or ''); return ok({'ok': True}) if srv.get('wake_mode') == 'ok' else ok({'code': 'not_set'}, 503)
         if u.path == '/functions/v1/board-ai':
             bd = _j.loads(req.post_data or '{}'); srv.setdefault('ai', []).append(bd)
             if srv.get('ai_mode') == 'ok': return ok({'ok': True} if bd.get('probe') else {'text': _j.dumps({'text': 'Tidy note from the AI function'})})
@@ -1236,6 +1238,11 @@ with sync_playwright() as p:
     check('v44 app with no Claude, signed in: the question waits in the chat for the board in Claude (synced), and says so', len(wt) == 1 and any(x[0] == 'co dziś najpierw' and len(x) > 2 and x[2] == 'wait' for x in wt[0]['turns']) and 'No up-to-date board in Claude yet' in fv.inner_text('#askOut') and fv.locator('#askOut .qwait a[href^="https://claude.ai/new?q="]').count() >= 1, str(wt)[:200])
     fv.fill('#askQ', 'co dziś najpierw'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(300)
     check('v47 app: the same question again doesn’t wait twice', sum(1 for x in fv.evaluate("(window.__chatTurns = [...document.querySelectorAll('#askOut .me')].map(x => x.textContent))") if x == 'co dziś najpierw') == 1)
+    check('v48 app, wake not set up: it asks board-wake once, sends no question text, and says the same as before', len(srv.get('wake', [])) == 1 and 'najpierw' not in srv['wake'][0] and 'thread' in srv['wake'][0] and 'woken up' not in fv.inner_text('#askOut'), str(srv.get('wake')))
+    srv['wake_mode'] = 'ok'; fv.fill('#askQ', 'a co jutro rano'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(900)
+    check('v48 app, wake set up: with no board open in Claude it wakes Claude and says the answer comes in 1–3 min', len(srv['wake']) == 2 and 'Claude was woken up: the answer comes in 1–3 min' in fv.inner_text('#askOut .qwait >> nth=-1'), fv.inner_text('#askOut')[-300:])
+    fv.fill('#askQ', 'i jeszcze pojutrze'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(600)
+    check('v48 app: a second question right after does not wake Claude again (one session answers every waiting turn)', len(srv['wake']) == 2 and 'woken up' in fv.inner_text('#askOut .qwait >> nth=-1'))
     fv.evaluate("document.getElementById('ask').close()"); fv.click('#setB'); fv.wait_for_timeout(200)
     fam = fv.evaluate("getComputedStyle(document.querySelector('#setD .em')).fontFamily")
     check('v37 emails are in the plain font', 'system-ui' in fam, fam)
@@ -1975,6 +1982,7 @@ with sync_playwright() as p:
     nb.click('#noteK [data-nk="full"]'); nb.wait_for_timeout(200)
     check('v43 Notes tab: a big “blank page” button, the full note with its first line under the title', nb.is_visible('#noteNew') and not nb.is_visible('#noteF') and nb.locator('#notes .note').count() == 1 and 'Co umieć' in nb.inner_text('#notes .npv'))
     nb.click('#notes .note .ntx'); nb.wait_for_timeout(700)
+    nb.evaluate("Promise.all(document.getElementById('sh').getAnimations().map(a => a.finished.catch(() => 0)))")  # measure the open page, not a frame of its opening (slow machines)
     bx = nb.locator('#sh').bounding_box()
     check('v43 a note opens as a whole page (full screen), Box / Priority / Stage as buttons', nb.evaluate("document.getElementById('sh').classList.contains('npage')") and bx['height'] >= 800 and bx['width'] >= 385 and nb.locator('#sh select').count() == 0 and nb.locator('#sh [data-pk="cat"] button').count() == 3 and nb.input_value('#sh textarea[name="t"]').startswith('Kolos'), str(bx))
     nb.evaluate("document.getElementById('sh').close()"); nb.wait_for_timeout(150)
@@ -2088,6 +2096,36 @@ with sync_playwright() as p:
     hb2.click('#tabsBot [data-view="board"]'); hb2.wait_for_timeout(200); hb2.evaluate('history.back()'); hb2.wait_for_timeout(400)
     check('v39 Back: from another tab, Back returns to Today; the start page adds no extra step', hb2.is_visible('#v-today') and L0 == 2, str(L0))
     check('v37 apps: Android and Windows look for a newer board on GitHub as well as the website', 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in LD and 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in MJ and 'urboard.netlify.app' in LD)
+    # ---- polish (v48): one-row header beside the Claude panel, one-line title and hint, Polish leftovers
+    _ms = '"meta": [{"id": "bridge", "trigger": "trig_test"}'; assert _ms in MOCK
+    MPL = MOCK.replace(_ms, _ms + ', {"id": "settings", "lang": "pl"}')
+    def plpage(vw, vh, mobile):
+        x = b.new_context(viewport={'width': vw, 'height': vh}, is_mobile=mobile, has_touch=mobile).new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
+        x.add_init_script(MPL); x.goto(PAGE); x.wait_for_timeout(700); return x
+    pp = plpage(390, 844, True); tops = {}
+    for v in ('today', 'cal', 'board', 'habits', 'notes'):
+        pp.click(f'#tabsBot [data-view="{v}"]'); pp.wait_for_timeout(250)
+        tops[v] = pp.evaluate("[document.querySelector('#h').offsetHeight, Math.round(document.querySelector('.search').getBoundingClientRect().top)]")
+    check('v48 phone, Polish: the title stays on one line on every tab, so the page under it does not jump', len({tuple(t) for t in tops.values()}) == 1 and tops['board'][0] < 40, str(tops))
+    check('v48 phone: a long title shrinks a little, but stays readable', 22 <= pp.evaluate("(() => { document.querySelector('#tabsBot [data-view=board]').click(); return parseFloat(getComputedStyle(document.querySelector('#h')).fontSize) })()") <= 30)
+    check('v48 language set by sync: the Record button is renamed too', pp.inner_text('#noteMic').strip() == 'Nagraj', pp.inner_text('#noteMic'))
+    pp.click('#tabsBot [data-view="today"]'); pp.wait_for_timeout(250)
+    check('v48 phone: the Now / Whole day switch is as wide as the cards', pp.evaluate("document.querySelector('#tmode').offsetWidth === document.querySelector('#v-today .card:not([hidden])').offsetWidth"))
+    pp.click('#tabsBot [data-view="board"]'); pp.wait_for_timeout(250)
+    check('v48 tasks: folded sections keep their arrow at the right edge (Deleted like For later)', pp.evaluate("(() => { const r = k => Math.round(document.querySelector('[data-minb=' + k + ']').getBoundingClientRect().right); return r('trash') === r('ilat') && r('done') === r('ilat') })()"))
+    pp.click('#tabsBot [data-view="today"]'); pp.click('#askB'); pp.wait_for_timeout(400)
+    check('v48 assistant: the hint in the box stays on one line', pp.evaluate("getComputedStyle(document.querySelector('#askQ'), '::placeholder').whiteSpace") == 'nowrap')
+    pp.keyboard.press('Escape'); pp.wait_for_timeout(300); pp.click('#setB'); pp.wait_for_timeout(400)
+    check('v48 settings, Polish: Cloud and Reminders say Wył., not Off', pp.inner_text('#setD [data-stab="sync"] .sv').strip() == 'Wył.' and 'Wył.' in pp.inner_text('#setD [data-stab="rem"]'), pp.inner_text('#setD [data-stab="sync"] .sv'))
+    pp.evaluate("document.querySelector('#setD [data-stab=look]').click()"); pp.wait_for_timeout(350)
+    hs = pp.evaluate("[document.querySelector('#setH').textContent, ...[...document.querySelectorAll('#setD [data-pane=look] h3')].map(e => e.textContent)]")
+    check('v48 settings, Polish: the Look page has no second “Wygląd” heading', hs.count('Wygląd') == 1 and 'Jasny / ciemny' in hs, str(hs))
+    pp.evaluate("(() => { const k = document.querySelector('#setD [data-sback]'); k && k.click() })()"); pp.wait_for_timeout(300); pp.evaluate("document.querySelector('#setD [data-stab=prof]').click()"); pp.wait_for_timeout(350)
+    check('v48 Claude accounts: the link buttons look like buttons (no underline, full height)', pp.evaluate("[...document.querySelectorAll('#setD .clsteps a.pill')].every(a => getComputedStyle(a).textDecorationLine === 'none' && a.offsetHeight >= 44)"))
+    pq = plpage(1366, 800, False); pq.click('#askB'); pq.wait_for_timeout(500)
+    rows = pq.evaluate("[...document.querySelector('.top').children].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2))")
+    check('v48 PC 1366: with the Claude panel open the top row stays one row (Settings does not drop below)', max(rows) - min(rows) < 12 and pq.is_visible('#setB') and pq.is_visible('#date'), str(rows))
+    check('v48 polish pages no errors', not pp.errs + pq.errs, '; '.join(pp.errs + pq.errs))
     # ---- the front page (landing.html): live mock-ups of the app, phone first
     LAND = 'file://' + _os.path.abspath(_os.path.join(_T, '..', 'landing.html'))
     def land(vw=390, vh=844, scheme='dark', mobile=True, rm=False, locale='pl-PL'):
