@@ -1230,6 +1230,11 @@ with sync_playwright() as p:
     check('file version: a wrong password says so', 'Invalid login credentials' in fv.inner_text('#toast'))
     fv.fill('#setD #syPw', 'secret123'); fv.press('#setD #syPw', 'Enter'); fv.wait_for_timeout(1800)
     check('file version: signed in → syncs (cloud data comes down, this copy’s data goes up)', 'frank@example.com' in fv.inner_text('#setD') and 'Already in the cloud' in (fv.evaluate("localStorage.getItem('frank-board.local')") or '') and any(d.get('data') and d['data'].get('t') == 'made offline before signing in' for d in srv['docs'].values()) and 'synced' in fv.inner_text('#st'), fv.inner_text('#st'))
+    fv.evaluate("document.getElementById('setD').close()"); fv.wait_for_timeout(100); fv.evaluate("document.getElementById('askB').click()"); fv.wait_for_timeout(200)
+    fv.fill('#askQ', 'co dziś najpierw'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(5000)
+    wt = [d['data'] for k, d in srv['docs'].items() if k.startswith('chat|') and d.get('data') and any(x[0] == 'co dziś najpierw' for x in d['data'].get('turns', []))]
+    check('v44 app with no Claude, signed in: the question waits in the chat for the board in Claude (synced), and says so', len(wt) == 1 and any(x[0] == 'co dziś najpierw' and len(x) > 2 and x[2] == 'wait' for x in wt[0]['turns']) and 'Waiting for your board in Claude' in fv.inner_text('#askOut') and fv.locator('#askOut .qwait a').count() >= 1, str(wt)[:200])
+    fv.evaluate("document.getElementById('ask').close()"); fv.click('#setB'); fv.wait_for_timeout(200)
     fam = fv.evaluate("getComputedStyle(document.querySelector('#setD .em')).fontFamily")
     check('v37 emails are in the plain font', 'system-ui' in fam, fam)
     check('v36 file version: the owner sees “Who has access”, folded until clicked', fv.locator('#setD details.acc').count() == 1 and not fv.is_visible('#setD details.acc .chip'))
@@ -2021,6 +2026,11 @@ with sync_playwright() as p:
     lo = ad.evaluate('window.__lastOpts') or {}
     check('v42 effort: the chosen effort goes to Claude and is remembered', lo.get('effort') == 'high' and ad.evaluate("(window.__cols.meta.get('settings') || {}).effort") == 'high', str(lo))
     ad.evaluate("document.getElementById('ask').close()"); ad.wait_for_timeout(150)
+    # questions asked in the apps wait in their chat; the board open in Claude answers them (Frank's Claude plan, no API key)
+    ad.evaluate("window.__samReply = {reply: 'Matma przeniesiona na wieczór', actions: []}")
+    ad.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('chat').doc('cphone').set({title: 'z telefonu', at: '2026-12-08T17:00:00Z', upd: '2026-12-08T17:00:00Z', turns: [['przenieś matmę na wieczór', '', 'wait']]}) })()"""); ad.wait_for_timeout(2500)
+    rt = (ad.evaluate("(window.__cols.chat.get('cphone') || {}).turns") or [[]])[0]
+    check('v44 relay: the board in Claude answers a question that waits from the phone app, and the answer goes back into that chat', rt[:2] == ['przenieś matmę na wieczór', 'Matma przeniesiona na wieczór'] and len(rt) == 2 and 'przenieś matmę na wieczór' in (ad.evaluate('window.__lastPrompt') or ''), str(rt))
     # Gmail through Claude: the profile lists what Claude found, most important first; a mail becomes a task
     ad.evaluate("""(async () => { const db = await window.claude.use('db');
       await db.collection('mail').doc('g1').set({subj: 'Newsletter tygodniowy', from: 'Sklep', why: '', imp: 1, at: '2026-12-07T08:00:00Z', url: 'https://mail.google.com/mail/u/0/#inbox/1'});
