@@ -95,12 +95,10 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--dim);fon
   <div class="grid four">
     <div class="card dl"><div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg></div><h3 data-pl="Telefon" data-en="Phone">Telefon</h3>
       <ol class="steps"><li data-pl="Android: pobierz aplikację poniżej, otwórz plik i zezwól na instalację" data-en="Android: download the app below, open the file and allow installing">Android: pobierz aplikację poniżej, otwórz plik i zezwól na instalację</li><li data-pl="iPhone: Safari → Udostępnij → Do ekranu początkowego" data-en="iPhone: Safari → Share → Add to Home Screen">iPhone: Safari → Udostępnij → Do ekranu początkowego</li></ol>
-      <a class="btn sm" href="https://github.com/olsencollgardy-dotcom/urboard/releases/download/android-latest/UrBoard.apk" data-pl="Pobierz na Androida (APK)" data-en="Download for Android (APK)">Pobierz na Androida (APK)</a>
-      <button class="btn sm inst" type="button" hidden data-pl="Zainstaluj teraz" data-en="Install now">Zainstaluj teraz</button></div>
+      <a class="btn sm" href="https://github.com/olsencollgardy-dotcom/urboard/releases/download/android-latest/UrBoard.apk" data-pl="Pobierz na Androida (APK)" data-en="Download for Android (APK)">Pobierz na Androida (APK)</a></div>
     <div class="card dl"><div class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><h3 data-pl="Komputer" data-en="Computer">Komputer</h3>
       <ol class="steps"><li data-pl="Aplikacja dla Windows: własne okno, pasek muzyki, powiadomienia i kopie do folderu" data-en="The Windows app: its own window, music bar, notifications and copies to a folder">Aplikacja dla Windows: własne okno, pasek muzyki, powiadomienia i kopie do folderu</li><li data-pl="Windows może napisać „nieznany wydawca”: Więcej informacji → Uruchom mimo to" data-en="Windows may say 'unknown publisher': More info → Run anyway">Windows może napisać „nieznany wydawca”: Więcej informacji → Uruchom mimo to</li></ol>
-      <a class="btn sm" href="https://github.com/olsencollgardy-dotcom/urboard/releases/download/windows-latest/UrBoard-Setup.exe" data-pl="Pobierz dla Windows (.exe)" data-en="Download for Windows (.exe)">Pobierz dla Windows (.exe)</a>
-      <button class="btn sm inst" type="button" hidden data-pl="Zainstaluj teraz" data-en="Install now">Zainstaluj teraz</button></div>
+      <a class="btn sm" href="https://github.com/olsencollgardy-dotcom/urboard/releases/download/windows-latest/UrBoard-Setup.exe" data-pl="Pobierz dla Windows (.exe)" data-en="Download for Windows (.exe)">Pobierz dla Windows (.exe)</a></div>
     <div class="card dl"><div class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6m-3-3 3 3 3-3"/></svg></div><h3><span data-pl="Plik do pobrania" data-en="Download the file">Plik do pobrania</span></h3>
       <p data-pl="Cała tablica w jednym pliku HTML. Otwórz w Chrome albo Edge, działa też bez strony." data-en="The whole board in one HTML file. Open it in Chrome or Edge; it works without this site too.">Cała tablica w jednym pliku HTML. Otwórz w Chrome albo Edge, działa też bez strony.</p>
       <a class="btn sm ghost" href="urboard.html" download="UrBoard.html" data-pl="Pobierz UrBoard.html" data-en="Download UrBoard.html">Pobierz UrBoard.html</a></div>
@@ -119,11 +117,6 @@ footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--dim);fon
 (function(){let L='pl';try{L=localStorage.getItem('urboard.site.lang')||(/^pl\b/i.test(navigator.language)?'pl':'en')}catch(_){}
   const set=l=>{L=l;document.documentElement.lang=l;document.querySelectorAll('[data-pl]').forEach(e=>{e.textContent=e.dataset[l]});document.getElementById('lang').textContent=l==='pl'?'EN':'PL';try{localStorage.setItem('urboard.site.lang',l)}catch(_){}};
   document.getElementById('lang').onclick=()=>set(L==='pl'?'en':'pl');set(L)})();
-// install: the browser offers it on this page too (the app lives at app/); a button appears where the browser allows it
-let ip=null;const show=on=>document.querySelectorAll('.inst').forEach(b=>b.hidden=!on),toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2600)};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;show(true)});
-addEventListener('appinstalled',()=>{ip=null;show(false);toast(document.documentElement.lang==='pl'?'Zainstalowano UrBoard':'UrBoard installed')});
-document.querySelectorAll('.inst').forEach(b=>b.onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice.catch(()=>{});ip=null;show(false)});
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
