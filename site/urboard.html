@@ -52,6 +52,8 @@ h1{font-size:clamp(30px,4.2vw,40px);line-height:1.08;font-weight:700;letter-spac
 #askQ::placeholder{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clsteps a.pill{min-height:44px;text-decoration:none;color:var(--ink)}.clsteps a.pill.blue{color:var(--on-accent)}
 .ch .lnk.clr[hidden]+.minb{margin-left:auto}
+.rg .rga{animation:rgA .3s cubic-bezier(.3,.7,.3,1) both}@keyframes rgA{from{stroke-dasharray:var(--a)}}
+.ck::before{transition:background-color .2s,box-shadow .2s,transform .15s}.ck:active::before{transform:scale(.84)}
 @media(max-width:560px){#tmode{max-width:none}#askQ::placeholder{font-size:15px}}
 </style>
 <div class="ubg" id="ubg" aria-hidden="true" hidden></div>
@@ -1603,9 +1605,12 @@ function weekPct(){let h=0,x=0;for(const r of rh){const k=+r.times||0;x+=k;h+=Ma
 const weekMin=r=>weekDays().reduce((x,d)=>x+mins(r.id,d),0);
 function areaWeek(a){const days=weekDays(),inW=d=>okd(d)&&d>=days[0]&&d<=days[6];let min=0,done=0;for(const r of rh)if(areaOf(r)===a)min+=weekMin(r);for(const i of items)if(areaOf(i)===a&&i.lane==='done'&&inW(i.done))done++;return{min,done,score:min+done*20}}
 const rbar=r=>{const tg=(+r.per||0)*(+r.times||0),m=weekMin(r),p=tg?Math.min(100,Math.round(m/tg*100)):0;return `<div class="bar c-${rcol(r)}"><div class="lb"><span>${esc(r.name)}</span><b>${hm(m)} / ${hm(tg)}</b></div><div class="tr"><i style="width:${p}%"></i></div></div>`};
-function rings(vals,S0,label){const c=S0/2,w=S0*.1,g=w*1.22;let o='',defs='';vals.forEach(([f,col],k)=>{const r=c-w/2-1-k*g,C=2*Math.PI*r,p=Math.max(0,Math.min(1,f||0)),gid='g'+col+S0+k;
+// a ring drawn with a key remembers its last value: the next redraw glides from it (and a redraw in the middle of a glide carries on, not restarts)
+const RGP={};
+function rings(vals,S0,label,key){const c=S0/2,w=S0*.1,g=w*1.22,now=Date.now();let o='',defs='';vals.forEach(([f,col],k)=>{const r=c-w/2-1-k*g,C=2*Math.PI*r,p=Math.max(0,Math.min(1,f||0)),gid='g'+col+S0+k;
+  let ga='';if(key){const K=key+'.'+k,m=RGP[K];if(!m)RGP[K]={p,f:0,at:now};else if(Math.abs(m.p-p)>.001)RGP[K]={p,f:m.p,at:now};const n=RGP[K],el=now-n.at;if(el<300&&Math.abs(n.f-p)>.001)ga=` class="rga" style="--a:${(C*n.f).toFixed(1)} ${C.toFixed(1)};animation-delay:-${el}ms"`}
   defs+=`<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--${col}) 70%,#fff)"/><stop offset="1" style="stop-color:var(--${col})"/></linearGradient>`;
-  o+=`<circle cx="${c}" cy="${c}" r="${r}" style="stroke:var(--${col});opacity:.18"/>`+(p>0?`<circle cx="${c}" cy="${c}" r="${r}" stroke="url(#${gid})" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>`:'')});
+  o+=`<circle cx="${c}" cy="${c}" r="${r}" style="stroke:var(--${col});opacity:.18"/>`+(p>0?`<circle${ga} cx="${c}" cy="${c}" r="${r}" stroke="url(#${gid})" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>`:'')});
   return `<svg class="rg" viewBox="0 0 ${S0} ${S0}" style="width:${S0}px;height:${S0}px;stroke-width:${w}" role="img" aria-label="${esc(label)}"><defs>${defs}</defs>${o}</svg>`}
 const bar=(l,p,col,empty)=>`<div class="bar c-${col}"><div class="lb"><span>${l}</span><b>${p==null?'—':p+'%'}</b></div><div class="tr"><i style="width:${p||0}%"></i></div>${p==null&&empty?`<span class="dim sm">${empty}</span>`:''}</div>`;
 const stat=(l,v,u,cv)=>`<div class="stat" style="--c:var(--${cv})"><i></i><span>${l}</span><b>${v}<small>${u}</small></b></div>`;
@@ -1640,7 +1645,7 @@ function renderToday(){FLK=fKeep((today().blocks||[]).filter(b=>!b.done));feelUI
   if(nm){$('wins').innerHTML='';return renderNow()}$('nowv').innerHTML='';const p=today(),s=stats(p),tot=Math.round((+p.hours||defHours())*60),cw=curWin(),goal=projGoal(),wk=weekPct(),sv=saved(weekDays()),onp=s.allP?Math.round(s.allD/s.allP*100):0;
   const pieces=s.B.filter(b=>b.kind==='rh'&&!isWant(b)).length,tasks=s.B.filter(b=>b.kind==='task').length;
   head(s.needP>tot?t('Packed day. Skip something?'):t('{t} free today',{t:hm(Math.max(0,tot-s.needP))}),pieces||tasks?t('Study {a} · Tasks {b}',{a:pieces,b:tasks}):t('Nothing planned'));
-  $('sum').innerHTML=rings([[s.needP?s.needD/s.needP:0,'r1'],[s.wantD/goal,'r2'],[wk,'r3']],132,`${t('Needs')} ${s.needD}/${s.needP} · ${t('Projects')} ${s.wantD}/${goal} · ${t('Week')} ${Math.round(wk*100)}%`)+
+  $('sum').innerHTML=rings([[s.needP?s.needD/s.needP:0,'r1'],[s.wantD/goal,'r2'],[wk,'r3']],132,`${t('Needs')} ${s.needD}/${s.needP} · ${t('Projects')} ${s.wantD}/${goal} · ${t('Week')} ${Math.round(wk*100)}%`,'sum')+
     `<div class="stats">${stat(t('Needs'),s.needD,`/${s.needP} min`,'r1')}${stat(t('Projects'),s.wantD,`/${goal} min`,'r2')}${stat(t('Week'),Math.round(wk*100),'%','r3')}</div>
     <div class="bars">${bar(t('On plan'),onp,'blue')}${bar(t('Time saved'),sv.pct,'green',t('Lock in to measure'))}</div>
     <div class="hrs"><span>${t("Time you've got")}</span><button class="icb" data-hrs="-1" aria-label="${t('Less time')}">${ic('minus')}</button><b>${hm(tot)}</b><button class="icb" data-hrs="1" aria-label="${t('More time')}">${ic('plus')}</button></div>`;
@@ -2027,7 +2032,7 @@ function renderLife(){const W=Object.fromEntries(AK.map(a=>[a,areaWeek(a)]));
     ${!hpo&&!tasks.length&&!buys.length&&!res.length&&!rs.length&&!gs.length?`${none(t('Nothing here yet. Ideas to start with:'))}<div class="sugg">${(SUGG[AREA]||[]).filter(x=>!SUBF||x[2]===SUBF).map(x=>`<button data-sugg="${SUGG[AREA].indexOf(x)}">${ic('plus')}${esc(lp(x[0],x[1]))}</button>`).join('')}${SAM?`<button data-suggai="1">${ic('spark')}${t('More from Claude')}</button>`:''}</div>`:''}<button class="lnk" data-addto="${SUBF||AREA}">${esc(t('+ Add to {a}',{a:SUBF?sName(AREA,SUBF):aName(AREA)}))}</button>`}
 function renderImpact(){const wk=weekPct(),sv=saved(weekDays()),all=Object.keys(plans),wkAll=rh.reduce((x,r)=>x+weekMin(r),0),planWk=rh.reduce((x,r)=>x+(+r.per||0)*(+r.times||0),0);
   const days=weekDays().filter(d=>d<=iso(T())),cons=days.filter(d=>rh.some(r=>mins(r.id,d)>0)).length,cp=days.length?cons/days.length:0,svs=sv.pct==null?'—':sv.pct+'%';
-  $('impHero').innerHTML=rings([[wk,'r3'],[cp,'r1'],[sv.pct!=null?sv.pct/100:0,'r2']],150,`${t('Week done')} ${Math.round(wk*100)}% · ${t('Consistency')} ${cons}/${days.length} · ${t('Time saved')} ${svs}`)+
+  $('impHero').innerHTML=rings([[wk,'r3'],[cp,'r1'],[sv.pct!=null?sv.pct/100:0,'r2']],150,`${t('Week done')} ${Math.round(wk*100)}% · ${t('Consistency')} ${cons}/${days.length} · ${t('Time saved')} ${svs}`,'imp')+
     `<div class="stats">${stat(t('Week done'),Math.round(wk*100),'%','r3')}${stat(t('Consistency'),cons,'/'+days.length,'r1')}${stat(t('Time saved'),sv.pct==null?'—':sv.pct,sv.pct==null?'':'%','r2')}</div>
     <div class="bars tight"><span class="dim sm" style="grid-column:1/-1">${t('Your rhythms this week')}</span>${rhList().map(rbar).join('')||`<span class="dim sm">${t('No rhythms yet.')}</span>`}</div>`;
   $('cmp').innerHTML=`<div class="lgd"><span><i></i>${t('Regular habit')}</span><span><i class="g"></i>${t('Worse habit = 50%')}</span></div>`+CMP.map(([n,a1,a2,b1,b2,pc,l1,l2,src])=>`<div class="cmp" style="--c:var(--accent)"><div class="cmph"><span class="ico">${ic(n)}</span><span><b>${esc(lp(a1,a2))}</b><span class="vs">${t('vs')} ${esc(lp(b1,b2))}</span></span><span class="pct">${pc}%</span></div>
@@ -2105,7 +2110,7 @@ function renderNow(){const td=iso(T()),m=nowM(),N0=nowSplit(),kp=b=>!FLK||FLK.ha
   const eNow=E.filter(e=>okt(e.at)&&s0(e)<=m+60&&e0(e)>=m),eLater=E.filter(e=>okt(e.at)&&s0(e)>m+60),ePast=E.filter(e=>okt(e.at)&&e0(e)<m),eAll=E.filter(e=>!okt(e.at));
   const fid=tFoc(),first=cur.find(b=>b.id===fid)||late.find(b=>b.id===fid)||cur[0]||late[0],left=cur.length+late.length+later.length,dn=before.length,top=first?[first]:[],out=outside(),wn=winName(curWin()),rest=cur.filter(b=>b!==first),lateR=late.filter(b=>b!==first);
   head(first?t('Now: {k}',{k:bName(first)}):eNow[0]?t('Now: {k}',{k:eNow[0].t}):t('Free right now'),left?t('{n} left today',{n:left}):t('Nothing left today'));
-  $('nowv').innerHTML=`<div class="nowhd"><span class="clock">${hhmm(m)}</span><span class="w"><b>${esc(wn.charAt(0).toUpperCase()+wn.slice(1))}</b><span>${esc(t('{a} of {b} done today',{a:dn,b:B.length}))}</span></span>${rings([[B.length?dn/B.length:0,'r1']],52,t('{a} of {b} done today',{a:dn,b:B.length}))}</div>
+  $('nowv').innerHTML=`<div class="nowhd"><span class="clock">${hhmm(m)}</span><span class="w"><b>${esc(wn.charAt(0).toUpperCase()+wn.slice(1))}</b><span>${esc(t('{a} of {b} done today',{a:dn,b:B.length}))}</span></span>${rings([[B.length?dn/B.length:0,'r1']],52,t('{a} of {b} done today',{a:dn,b:B.length}),'now')}</div>
     ${eAll.length?`<div class="alld">${eAll.map(e=>`<span class="chip" data-ev="${esc(e.id)}" role="button" tabindex="0">${esc(e.t)}</span>`).join('')}</div>`:''}
     ${first?`<div class="go1"><button class="pill blue" data-lock="${esc(first.id)}">${ic('target')}${esc(t('Lock in: {k}',{k:bName(first)}))}</button></div>`:''}
     ${slSoon()?slNowRow():''}${eNow.map(evrow).join('')}${top.map(b=>blk(b,B)).join('')}${!top.length&&!eNow.length?`<p class="free">${t('Nothing for this hour. Pick something from Free time or take a break.')}</p>`:''}
@@ -2221,7 +2226,7 @@ function gAheadTxt(a,u){const r=x=>Math.round(x*10)/10,L=r(Math.abs(a.lead));
   if(a.gain>0)return a.lead<0?t('{n} {u} behind class. You catch up in ~{w} wk, 1 ahead after ~{w2} wk.',{n:L,u,w:r(-a.lead/a.gain),w2:r((1-a.lead)/a.gain)}):t('{n} {u} ahead of class, +{g} more every week.',{n:L,u,g:r(a.gain)});
   return a.lead>=0?t('{n} {u} ahead of class, but at this pace class catches up.',{n:L,u}):t('{n} {u} behind class. You need more than {p} a week to get ahead.',{n:L,u,p:r(a.p0)})}
 const badDay=()=>habits.reduce((s,h)=>s+Math.max(0,+h.min||0),0);
-function gring(g,S0){const p=gProg(g),a=areaOf(g);return `<span class="gring">${rings([[p,a?AREAS[a].col:'blue']],S0,Math.round(p*100)+'%')}<b>${Math.round(p*100)}</b></span>`}
+function gring(g,S0){const p=gProg(g),a=areaOf(g);return `<span class="gring">${rings([[p,a?AREAS[a].col:'blue']],S0,Math.round(p*100)+'%','g.'+g.id+S0)}<b>${Math.round(p*100)}</b></span>`}
 function grow(g){const e=gEst(g),a=areaOf(g),open=GEXP===g.id,id=esc(g.id),T0=gTot(g),M=gMs(g),u=g.unit||t('steps');
   const sub=[T0?`${gDone(g)}/${T0} ${u}`:M.length?`${M.filter(x=>x.done).length}/${M.length} ${t('milestones')}`:'',e.eta&&!okd(g.d)?'≈ '+fmt(e.eta):'',a?aName(a)+(subOf(g)?' › '+sName(a,subOf(g)):''):''].filter(Boolean).join(' · ');
   const chip=g.st==='done'?`<span class="chip ok">✓</span>`:e.st==='late'?`<span class="chip hot">${t('at risk')}</span>`:e.st==='tight'?`<span class="chip warn">${t('tight')}</span>`:okd(g.d)?`<span class="chip">${esc(fmt(g.d))}</span>`:'';

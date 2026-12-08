@@ -6,7 +6,8 @@
 <title>UrBoard — jedno zadanie naraz</title>
 <meta name="description" content="UrBoard: plan dnia, który pokazuje jedno zadanie naraz. Pierścienie, notatki głosowe, przypomnienia i asystent. Na telefonie, komputerze i w Claude, zsynchronizowane.">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<script>try{var m=localStorage.getItem('urboard.site.mode');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(_){}</script>
+<script>try{var m=localStorage.getItem('urboard.site.mode');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(_){}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('mo')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -74,7 +75,7 @@ h2{font-size:clamp(30px,4.6vw,52px);line-height:1;letter-spacing:-.04em;font-wei
 .day{position:relative;margin-top:clamp(36px,5vw,64px)}
 .day::before{content:"";position:absolute;left:7px;top:10px;bottom:0;width:2px;background:var(--line)}
 .stop{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:20px 56px;align-items:start;padding:0 0 clamp(56px,7vw,96px) 44px}
-.stop::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--dim);transition:background-color .2s,border-color .2s}
+.stop::before{content:"";position:absolute;z-index:1;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px solid var(--dim);transition:background-color .2s,border-color .2s}
 .stop.live::before{background:var(--red);border-color:var(--red)}
 .stop time{display:block;color:var(--dim);font-weight:600;font-size:15px;line-height:22px}
 .stop h3{font-size:clamp(26px,3.3vw,38px);line-height:1.05;letter-spacing:-.035em;font-weight:800;margin:10px 0 10px}
@@ -129,6 +130,14 @@ h2{font-size:clamp(30px,4.6vw,52px);line-height:1;letter-spacing:-.04em;font-wei
 .tag{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 9px;border-radius:99px;background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);margin-left:8px;vertical-align:2px;letter-spacing:0}
 .after{color:var(--dim);margin-top:20px;max-width:38em}
 footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area-inset-bottom));color:var(--dim);font-size:14px}
+/* ---------- motion (only with .mo, which the script sets when motion is allowed) */
+.mo .e1,.mo .e2,.mo .e3,.mo .e4{animation:rise .3s cubic-bezier(.3,.7,.3,1) both}.mo .e2{animation-delay:.07s}.mo .e3{animation-delay:.14s}.mo .e4{animation-delay:.22s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.mo .boot .arc{transition-duration:.9s;transition-timing-function:cubic-bezier(.2,.7,.2,1)}.mo .boot #rg1{transition-delay:.08s}.mo .boot #rg2{transition-delay:.16s}
+.mo .rv{opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s cubic-bezier(.3,.7,.3,1)}.mo .rv.d2{transition-delay:.08s}.mo .rv.in{opacity:1;transform:none}
+.day::after{content:"";position:absolute;left:7px;top:10px;bottom:0;width:2px;background:var(--red);transform-origin:50% 0;transform:scaleY(var(--dayp,0))}
+.pop{animation:pop .3s cubic-bezier(.3,.7,.3,1)}@keyframes pop{40%{transform:scale(1.12)}}
+.tf,.tf *{transition:background-color .25s,color .25s,border-color .25s,stroke .25s!important}
 @media (max-width:900px){.hgrid{grid-template-columns:1fr;gap:36px}.stage{padding-top:150px}.rings{width:330px;height:330px;right:-44px}.today{width:100%}
   .stop{grid-template-columns:1fr;padding-left:32px}.sync{--wd:8px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.also{padding-left:32px}.mock{max-width:470px}}
 @media (max-width:640px){.links{display:none}.hero .btn{padding:0 17px;font-size:15px}.lead{margin:18px 0 22px}.get>li{grid-template-columns:28px minmax(0,1fr)}.get .acts{grid-column:2;justify-content:flex-start;margin-top:8px}.thead b{font-size:40px}}
@@ -147,19 +156,19 @@ footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area
 <main id="top">
 <section class="hero"><div class="wrap hgrid">
   <div>
-    <h1 data-pl="Jedno zadanie naraz." data-en="One task at a time.">Jedno zadanie naraz.</h1>
-    <p class="lead" data-pl="UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą." data-en="UrBoard shows what’s now. The rest of the day waits folded away, and the rings count how much is behind you.">UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą.</p>
-    <div class="cta">
+    <h1 class="e1" data-pl="Jedno zadanie naraz." data-en="One task at a time.">Jedno zadanie naraz.</h1>
+    <p class="lead e2" data-pl="UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą." data-en="UrBoard shows what’s now. The rest of the day waits folded away, and the rings count how much is behind you.">UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą.</p>
+    <div class="cta e3">
       <a class="btn" href="app/" data-pl="Otwórz w przeglądarce" data-en="Open in the browser">Otwórz w przeglądarce</a>
       <a class="btn ghost" href="#get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span data-pl="Zainstaluj" data-en="Install">Zainstaluj</span></a>
     </div>
   </div>
-  <div class="stage" id="demo">
+  <div class="stage boot" id="demo">
     <svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><g stroke-width="38" transform="rotate(-90 200 200)">
-      <circle class="tr r0" cx="200" cy="200" r="170"/><circle class="arc r0" id="rg0" cx="200" cy="200" r="170" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="62"/>
-      <circle class="tr r1" cx="200" cy="200" r="122"/><circle class="arc r1" id="rg1" cx="200" cy="200" r="122" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="67"/>
-      <circle class="tr r2" cx="200" cy="200" r="74"/><circle class="arc r2" id="rg2" cx="200" cy="200" r="74" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="40"/></g></svg>
-    <div class="today">
+      <circle class="tr r0" cx="200" cy="200" r="170"/><circle class="arc r0" id="rg0" cx="200" cy="200" r="170" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/>
+      <circle class="tr r1" cx="200" cy="200" r="122"/><circle class="arc r1" id="rg1" cx="200" cy="200" r="122" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/>
+      <circle class="tr r2" cx="200" cy="200" r="74"/><circle class="arc r2" id="rg2" cx="200" cy="200" r="74" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/></g></svg>
+    <div class="today e4">
       <div class="seg" id="seg" role="tablist" data-v="now"><button type="button" role="tab" id="tabNow" aria-selected="true" aria-controls="vNow" data-pl="Teraz" data-en="Now">Teraz</button><button type="button" role="tab" id="tabDay" aria-selected="false" aria-controls="vDay" data-pl="Cały dzień" data-en="Whole day">Cały dzień</button></div>
       <div class="tcard" id="vNow" role="tabpanel" aria-labelledby="tabNow">
         <div class="thead"><b class="num" id="clk">9:41</b><div><strong id="part">Rano</strong><small id="cnt" aria-live="polite">2 z 8 zrobione dziś</small></div></div>
@@ -185,34 +194,34 @@ footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area
 </div></section>
 
 <section class="daysec" id="day"><div class="wrap">
-  <h2 data-pl="Dzień z UrBoard" data-en="A day with UrBoard">Dzień z UrBoard</h2>
+  <h2 class="rv" data-pl="Dzień z UrBoard" data-en="A day with UrBoard">Dzień z UrBoard</h2>
   <ol class="day">
     <li class="stop" data-demo="remind">
-      <div><time class="num">07:15</time><h3 data-pl="Przypomnienia" data-en="Reminders">Przypomnienia</h3><p data-pl="Przychodzą na telefon nawet przy zamkniętej apce. W godzinach ciszy nie przychodzi nic poza porą snu." data-en="They reach your phone even when the app is closed. In quiet hours nothing comes except bedtime.">Przychodzą na telefon nawet przy zamkniętej apce. W godzinach ciszy nie przychodzi nic poza porą snu.</p></div>
-      <div class="mock lockm" style="--h:280px" aria-hidden="true"><div class="lk-t num" id="rmT">7:15</div><div class="lk-d" id="rmD"></div>
+      <div class="rv"><time class="num">07:15</time><h3 data-pl="Przypomnienia" data-en="Reminders">Przypomnienia</h3><p data-pl="Przychodzą na telefon nawet przy zamkniętej apce. W godzinach ciszy nie przychodzi nic poza porą snu." data-en="They reach your phone even when the app is closed. In quiet hours nothing comes except bedtime.">Przychodzą na telefon nawet przy zamkniętej apce. W godzinach ciszy nie przychodzi nic poza porą snu.</p></div>
+      <div class="rv d2 mock lockm" style="--h:280px" aria-hidden="true"><div class="lk-t num" id="rmT">7:15</div><div class="lk-d" id="rmD"></div>
         <div class="note on" id="rmN"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#0b0b0f"/><g fill="none" stroke-width="5.4" stroke-linecap="round" transform="rotate(-90 32 32)"><circle cx="32" cy="32" r="21.8" stroke="#ff375f" pathLength="100" stroke-dasharray="69 100"/><circle cx="32" cy="32" r="15.7" stroke="#30d158" pathLength="100" stroke-dasharray="56 100"/><circle cx="32" cy="32" r="9.6" stroke="#0a84ff" pathLength="100" stroke-dasharray="81 100"/></g></svg><div><small><span data-pl="Przypomnienie UrBoard" data-en="UrBoard reminder">Przypomnienie UrBoard</span><span data-pl="teraz" data-en="now">teraz</span></small><b id="rmB">Za 15 min: Analiza, sala 204</b></div></div></div>
     </li>
     <li class="stop" data-demo="notes">
-      <div><time class="num">10:20</time><h3 data-pl="Notatki i nagrywanie" data-en="Notes and recording">Notatki i nagrywanie</h3><p data-pl="Powiedz, co masz w głowie. Ze szkicu robi się pełna notatka z listą rzeczy do zrobienia." data-en="Say what’s on your mind. The draft becomes a full note with a to-do list.">Powiedz, co masz w głowie. Ze szkicu robi się pełna notatka z listą rzeczy do zrobienia.</p></div>
-      <div class="mock" id="ntM" style="--h:316px" aria-hidden="true"><div class="tabs2"><span class="on" data-pl="Szkice" data-en="Drafts">Szkice</span><span data-pl="Notatki" data-en="Notes">Notatki</span></div>
+      <div class="rv"><time class="num">10:20</time><h3 data-pl="Notatki i nagrywanie" data-en="Notes and recording">Notatki i nagrywanie</h3><p data-pl="Powiedz, co masz w głowie. Ze szkicu robi się pełna notatka z listą rzeczy do zrobienia." data-en="Say what’s on your mind. The draft becomes a full note with a to-do list.">Powiedz, co masz w głowie. Ze szkicu robi się pełna notatka z listą rzeczy do zrobienia.</p></div>
+      <div class="rv d2 mock" id="ntM" style="--h:316px" aria-hidden="true"><div class="tabs2"><span class="on" data-pl="Szkice" data-en="Drafts">Szkice</span><span data-pl="Notatki" data-en="Notes">Notatki</span></div>
         <div class="comp"><p id="ntP"></p><div class="crow"><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pill" id="ntR"></span><span class="pill red" data-pl="Dodaj" data-en="Add">Dodaj</span></div></div>
         <div class="nslot" id="ntS"></div></div>
     </li>
     <li class="stop" data-demo="ask">
-      <div><time class="num">14:05</time><h3 data-pl="Asystent" data-en="Assistant">Asystent</h3><p data-pl="Napisz, co zmienić. Zmienia tablicę i mówi wprost, gdzie co trafiło." data-en="Tell it what to change. It edits the board and says plainly where things went.">Napisz, co zmienić. Zmienia tablicę i mówi wprost, gdzie co trafiło.</p></div>
-      <div class="mock chat" style="--h:330px" aria-hidden="true"><div class="aout" id="asO"></div><div class="ain"><span id="asI"></span><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></div></div>
+      <div class="rv"><time class="num">14:05</time><h3 data-pl="Asystent" data-en="Assistant">Asystent</h3><p data-pl="Napisz, co zmienić. Zmienia tablicę i mówi wprost, gdzie co trafiło." data-en="Tell it what to change. It edits the board and says plainly where things went.">Napisz, co zmienić. Zmienia tablicę i mówi wprost, gdzie co trafiło.</p></div>
+      <div class="rv d2 mock chat" style="--h:330px" aria-hidden="true"><div class="aout" id="asO"></div><div class="ain"><span id="asI"></span><i><svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></i></div></div>
     </li>
     <li class="stop" data-demo="sync">
-      <div><time class="num">21:30</time><h3 data-pl="Telefon i komputer" data-en="Phone and computer">Telefon i komputer</h3><p data-pl="Android, Windows, przeglądarka i Claude pokazują tę samą tablicę w kilka sekund. Bez sieci też działa, zmiany dochodzą później." data-en="Android, Windows, the browser and Claude show the same board within seconds. It works offline too; changes catch up later.">Android, Windows, przeglądarka i Claude pokazują tę samą tablicę w kilka sekund. Bez sieci też działa, zmiany dochodzą później.</p></div>
-      <div class="mock sync" style="--h:auto" aria-hidden="true"><div class="dev pc"><div class="dbar"><span data-pl="Komputer" data-en="Computer">Komputer</span><em>synced</em></div><ul id="syA"></ul></div><div class="wire" id="syW"><i></i></div><div class="dev ph"><div class="dbar"><span data-pl="Telefon" data-en="Phone">Telefon</span><em>synced</em></div><ul id="syB"></ul></div></div>
+      <div class="rv"><time class="num">21:30</time><h3 data-pl="Telefon i komputer" data-en="Phone and computer">Telefon i komputer</h3><p data-pl="Android, Windows, przeglądarka i Claude pokazują tę samą tablicę w kilka sekund. Bez sieci też działa, zmiany dochodzą później." data-en="Android, Windows, the browser and Claude show the same board within seconds. It works offline too; changes catch up later.">Android, Windows, przeglądarka i Claude pokazują tę samą tablicę w kilka sekund. Bez sieci też działa, zmiany dochodzą później.</p></div>
+      <div class="rv d2 mock sync" style="--h:auto" aria-hidden="true"><div class="dev pc"><div class="dbar"><span data-pl="Komputer" data-en="Computer">Komputer</span><em>synced</em></div><ul id="syA"></ul></div><div class="wire" id="syW"><i></i></div><div class="dev ph"><div class="dbar"><span data-pl="Telefon" data-en="Phone">Telefon</span><em>synced</em></div><ul id="syB"></ul></div></div>
     </li>
   </ol>
   <p class="also" data-pl="W środku są też rytmy, cele, nawyki, kalendarz, motywy i własne tło." data-en="Inside there are also rhythms, goals, habits, a calendar, themes and your own background.">W środku są też rytmy, cele, nawyki, kalendarz, motywy i własne tło.</p>
 </div></section>
 
 <section class="getsec" id="get"><div class="wrap">
-  <h2 data-pl="Zainstaluj albo używaj tutaj" data-en="Install it or use it here">Zainstaluj albo używaj tutaj</h2>
-  <ul class="get">
+  <h2 class="rv" data-pl="Zainstaluj albo używaj tutaj" data-en="Install it or use it here">Zainstaluj albo używaj tutaj</h2>
+  <ul class="get rv d2">
     <li><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></svg>
       <div><h3 data-pl="Telefon" data-en="Phone">Telefon</h3><p data-pl="Android: pobierz, otwórz plik i zezwól na instalację. iPhone: Safari → Udostępnij → Do ekranu początkowego." data-en="Android: download, open the file and allow installing. iPhone: Safari → Share → Add to Home Screen.">Android: pobierz, otwórz plik i zezwól na instalację. iPhone: Safari → Udostępnij → Do ekranu początkowego.</p></div>
       <div class="acts"><a class="btn sm" href="https://github.com/olsencollgardy-dotcom/urboard/releases/download/android-latest/UrBoard.apk" data-pl="Pobierz na Androida" data-en="Download for Android">Pobierz na Androida</a></div></li>
@@ -241,7 +250,7 @@ const tx=a=>a[L==='pl'?0:1];
 // light / dark: follows the device until you tap the button
 const isDark=()=>root.dataset.mode?root.dataset.mode==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
 const tint=()=>{$('meta[name=theme-color]').content=isDark()?'#000000':'#f6f3f2'};
-$('#mode').onclick=()=>{const m=isDark()?'light':'dark';root.dataset.mode=m;tint();try{localStorage.setItem('urboard.site.mode',m)}catch(_){}};tint();
+$('#mode').onclick=()=>{const m=isDark()?'light':'dark';root.classList.add('tf');setTimeout(()=>root.classList.remove('tf'),300);root.dataset.mode=m;tint();try{localStorage.setItem('urboard.site.mode',m)}catch(_){}};tint();
 
 // ---------- hero: Now shows one task; ticking it moves the rings, like Today in the app
 const TASKS=[[['Matma: granice','Math: limits'],20,0],[['Bit: miks','Beat: mix'],30,1],[['Spacer','A walk'],20,2],[['Laborka z sieci','Networks lab'],45,0],[['Gra: poziom 2','Game: level 2'],40,1],[['Powtórka notatek','Review notes'],20,2]];
@@ -254,9 +263,10 @@ function fill(){const t=TASKS[done];cur.hidden=!t;$('#fin').hidden=!!t;if(t){$('
 function paint(){const v=vals(),n=2+done;v.forEach((x,r)=>{$('#rg'+r).style.strokeDashoffset=100-Math.min(100,x/GOAL[r]*100);$('#s'+r).textContent=x});
   $('#cnt').textContent=tx([n+' z 8 zrobione dziś',n+' of 8 done today']);const p=Math.round(n/8*100);$('#sp').textContent=p+'%';$('#spb').style.transform='scaleX('+p/100+')'}
 function fold(b,o){b.setAttribute('aria-expanded',o);$('#'+b.getAttribute('aria-controls')).classList.toggle('open',o)}
-function complete(user){if(busy||done>=TASKS.length)return;if(user)touched=Date.now();busy=1;cur.classList.add('ok');done++;paint();
+function complete(user){if(busy||done>=TASKS.length)return;if(user)touched=Date.now();busy=1;cur.classList.add('ok');done++;paint();pop($('#cnt'));
   const sw=()=>{cur.classList.remove('ok','out');fill();cur.classList.add('in');cur.offsetWidth;cur.classList.remove('in');busy=0};
   if(RM.matches)return sw();setTimeout(()=>{cur.classList.add('out');setTimeout(sw,200)},280)}
+const pop=e=>{e.classList.remove('pop');e.offsetWidth;e.classList.add('pop')};
 function reset(){done=0;busy=0;cur.classList.remove('ok','out');fill();paint()}
 cur.onclick=()=>complete(1);$('#again').onclick=()=>{touched=Date.now();reset()};for(const b of [$('#moreB'),$('#missB')])b.onclick=()=>{touched=Date.now();fold(b,b.getAttribute('aria-expanded')!=='true')};
 function view(v){touched=Date.now();$('#seg').dataset.v=v;$('#tabNow').setAttribute('aria-selected',v==='now');$('#tabDay').setAttribute('aria-selected',v==='day');$('#vNow').hidden=v!=='now';$('#vDay').hidden=v!=='day'}
@@ -303,8 +313,13 @@ function play(k,on){const d=DEMOS[k],li=D.querySelector('[data-demo='+k+']');if(
 const seen=new Set(),io=new IntersectionObserver(es=>es.forEach(e=>{const k=e.target.dataset.demo||'hero';e.isIntersecting?seen.add(k):seen.delete(k);play(k,e.isIntersecting)}),{threshold:.45});
 [$('#demo'),...D.querySelectorAll('[data-demo]')].forEach(e=>io.observe(e));
 const again=()=>{for(const k in DEMOS){DEMOS[k].still();play(k,seen.has(k))}};
-D.addEventListener('visibilitychange',again);RM.addEventListener('change',again);
+D.addEventListener('visibilitychange',again);RM.addEventListener('change',()=>{root.classList.toggle('mo',!RM.matches);again()});
 
+// motion: the hero enters once, each stop rises into view once, and the day line fills as you scroll through the day
+if(!RM.matches){setTimeout(()=>$('#demo').classList.remove('boot'),1300);
+  const rv=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rv.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});D.querySelectorAll('.rv').forEach(e=>rv.observe(e));
+  const day=$('.day');let tk=0;const line=()=>{tk=0;const r=day.getBoundingClientRect();day.style.setProperty('--dayp',Math.max(0,Math.min(1,(innerHeight*.55-r.top)/r.height)).toFixed(3))};
+  addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(line)},{passive:true});addEventListener('resize',line);line()}
 const set=l=>{L=l;root.lang=l;D.querySelectorAll('[data-pl]').forEach(e=>{e.textContent=e.dataset[l]});$('#lang').textContent=l==='pl'?'EN':'PL';$('#mode').setAttribute('aria-label',tx(['Jasny / ciemny','Light / dark']));
   try{localStorage.setItem('urboard.site.lang',l)}catch(_){}clock();fill();paint();again()};
 $('#lang').onclick=()=>set(L==='pl'?'en':'pl');set(L);setInterval(clock,20000);

@@ -1670,7 +1670,9 @@ with sync_playwright() as p:
     check('v36 profile page no errors', not pf.errs, '; '.join(pf.errs))
     # sleep: bedtime from tomorrow's first class, regular wake-up, a logged night, a row in Today
     TM = '2026-12-07'
-    sl = mk(b.new_context(viewport={'width': 1180, 'height': 900}), MOCK); sl.wait_for_timeout(300)
+    # sleep checks read "tonight": pin the page to 22:30 on the seed day, so they don't depend on when the tests run (they failed after midnight)
+    EVE = "window.__noShift = 1; (() => { const RD = Date, OFF = new RD(2026, 11, 6, 22, 30, 0) - new RD(); class D extends RD { constructor(...a) { a.length ? super(...a) : super(RD.now() + OFF) } static now() { return RD.now() + OFF } } window.Date = D })()"
+    sl = mk(b.new_context(viewport={'width': 1180, 'height': 900}), EVE, MOCK); sl.wait_for_timeout(300)
     sl.evaluate("""async () => { const db = await window.claude.use('db'); await db.collection('events').doc('ev1').set({t: 'Analiza matematyczna', d: '%s', at: '08:00', end: '09:30'}) }""" % TM)
     sl.evaluate("location.hash = 'notes'"); sl.wait_for_timeout(150); sl.evaluate("location.hash = 'goals'"); sl.wait_for_timeout(250)
     sl.click('.tile[data-area="health"]'); sl.wait_for_timeout(200)
@@ -2126,12 +2128,22 @@ with sync_playwright() as p:
     rows = pq.evaluate("[...document.querySelector('.top').children].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2))")
     check('v48 PC 1366: with the Claude panel open the top row stays one row (Settings does not drop below)', max(rows) - min(rows) < 12 and pq.is_visible('#setB') and pq.is_visible('#date'), str(rows))
     check('v48 polish pages no errors', not pp.errs + pq.errs, '; '.join(pp.errs + pq.errs))
+    # ---- motion (v49): rings glide from the value they showed before
+    RQ = "(() => { const a = document.querySelector('#nowv .rg circle[stroke-dasharray]'); return a ? [a.getAttribute('class') || '', parseFloat(a.getAttribute('stroke-dasharray')), parseFloat(a.style.getPropertyValue('--a')), a.getAnimations().length] : null })()"
+    rgp = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page(); rgp.errs = []; rgp.on('pageerror', lambda e: rgp.errs.append(str(e)))
+    rgp.add_init_script(MOCK); rgp.goto(PAGE); rgp.bring_to_front(); rgp.wait_for_timeout(700)
+    rgp.click('#nowv .ck'); rgp.wait_for_timeout(80); g1 = rgp.evaluate(RQ); rgp.wait_for_timeout(500)
+    rgp.click('#nowv .ck'); rgp.wait_for_timeout(80); g2 = rgp.evaluate(RQ)
+    check('v49 Now: ticking a task glides the ring from where it was (first from empty, then from the first value)', bool(g1 and g2) and g1[0] == 'rga' and g1[2] == 0 and g1[3] == 1 and g2[0] == 'rga' and abs(g2[2] - g1[1]) < .2 and g2[1] > g1[1], f'{g1} {g2}')
+    rgs = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page(); rgs.errs = []; rgs.on('pageerror', lambda e: rgs.errs.append(str(e)))
+    rgs.add_init_script(MOCK.replace(_ms, _ms + ', {"id": "settings", "motion": "off"}')); rgs.goto(PAGE); rgs.wait_for_timeout(700); rgs.click('#nowv .ck'); rgs.wait_for_timeout(80); g3 = rgs.evaluate(RQ)
+    check('v49 Motion off in settings: the ring jumps to its value, nothing plays', bool(g3) and g3[3] == 0 and g3[1] > 0 and rgs.evaluate("document.documentElement.hasAttribute('data-still')") and not rgp.errs + rgs.errs, f'{g3} {rgp.errs + rgs.errs}')
     # ---- the front page (landing.html): live mock-ups of the app, phone first
     LAND = 'file://' + _os.path.abspath(_os.path.join(_T, '..', 'landing.html'))
     def land(vw=390, vh=844, scheme='dark', mobile=True, rm=False, locale='pl-PL'):
         c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile, locale=locale, reduced_motion='reduce' if rm else 'no-preference')
         x = c.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e))); x.goto(LAND); x.wait_for_timeout(400); return x
-    lp = land()
+    lp = land(); lp.bring_to_front()
     check('landing: Polish by default on a Polish device, one h1', lp.evaluate('document.documentElement.lang') == 'pl' and lp.locator('h1').count() == 1 and lp.inner_text('h1') == 'Jedno zadanie naraz.')
     check('landing phone: nothing is wider than the screen (390 px)', lp.evaluate('[innerWidth, document.documentElement.scrollWidth]') == [390, 390], str(lp.evaluate('[innerWidth, document.documentElement.scrollWidth]')))
     bad = lp.evaluate("[...document.querySelectorAll('[data-pl]')].filter(e => !e.dataset.en || !e.dataset.pl || e.children.length).map(e => e.dataset.pl)")
@@ -2150,18 +2162,21 @@ with sync_playwright() as p:
     check('landing hero: Start over brings the first task back', lp.is_visible('#cur') and lp.inner_text('#curN') == 'Matma: granice' and lp.inner_text('#cnt') == '2 z 8 zrobione dziś')
     lp.click('#lang'); lp.wait_for_timeout(200)
     check('landing: EN switches every text, the mock-ups too', lp.inner_text('h1') == 'One task at a time.' and lp.inner_text('#cnt') == '2 of 8 done today' and lp.inner_text('#curN') == 'Math: limits' and lp.evaluate('document.documentElement.lang') == 'en' and lp.inner_text('#lang') == 'PL')
-    bg0 = lp.evaluate('getComputedStyle(document.body).backgroundColor'); lp.click('#mode'); lp.wait_for_timeout(150)
+    bg0 = lp.evaluate('getComputedStyle(document.body).backgroundColor'); lp.click('#mode'); lp.wait_for_timeout(450); lp.evaluate('Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))')
     check('landing: the theme button switches dark to light', bg0 == 'rgb(0, 0, 0)' and lp.evaluate('document.documentElement.dataset.mode') == 'light' and lp.evaluate('getComputedStyle(document.body).backgroundColor') == 'rgb(246, 243, 242)', bg0)
     check('landing phone: no errors', not lp.errs, '; '.join(lp.errs))
-    lm = land(); lm.wait_for_timeout(6500)
+    lm = land(); lm.bring_to_front(); lm.wait_for_timeout(6500)
     check('landing hero: left alone, it ticks tasks by itself', lm.inner_text('#cnt') != '2 z 8 zrobione dziś', lm.inner_text('#cnt'))
     lm.evaluate("document.querySelector('[data-demo=notes]').scrollIntoView({block: 'center'})"); lm.wait_for_timeout(2600)
     check('landing notes: on screen, the recording mock-up plays', lm.evaluate("document.querySelector('#ntM').classList.contains('rec') && document.querySelector('[data-demo=notes]').classList.contains('live')") and 'Nagrywanie' in lm.inner_text('#ntR'))
     lm.evaluate('scrollTo(0, 0)'); lm.wait_for_timeout(700); t0 = lm.evaluate("document.querySelector('#ntP').textContent"); lm.wait_for_timeout(700)
     check('landing notes: off screen, the mock-up stops', lm.evaluate("document.querySelector('#ntP').textContent") == t0 and not lm.evaluate("document.querySelector('[data-demo=notes]').classList.contains('live')"))
+    lm.evaluate("document.querySelector('[data-demo=sync]').scrollIntoView({block: 'center'})"); lm.wait_for_timeout(900)
+    check('landing motion: stops rise into view once, and the day line fills as you scroll', lm.evaluate("document.querySelector('[data-demo=sync] .rv').classList.contains('in') && parseFloat(getComputedStyle(document.querySelector('.day')).getPropertyValue('--dayp')) > .6 && document.documentElement.classList.contains('mo')"))
     lr = land(rm=True); lr.wait_for_timeout(4500)
     lr.evaluate("document.querySelector('[data-demo=ask]').scrollIntoView({block: 'center'})"); lr.wait_for_timeout(600)
     check('landing reduced motion: nothing plays by itself, each mock-up shows its result', lr.inner_text('#cnt') == '2 z 8 zrobione dziś' and lr.evaluate('document.getAnimations().length') == 0 and 'Zadania › Dalej' in lr.inner_text('#asO') and lr.inner_text('#ntS b') == 'Sieci: maski podsieci', f"{lr.inner_text('#cnt')} {lr.evaluate('document.getAnimations().length')}")
+    check('landing reduced motion: nothing is hidden waiting for an animation', lr.evaluate("!document.documentElement.classList.contains('mo') && [...document.querySelectorAll('.rv, .e1, .e4')].every(e => getComputedStyle(e).opacity === '1')"))
     lr.evaluate('scrollTo(0, 0)'); lr.click('#cur'); lr.wait_for_timeout(100)
     check('landing reduced motion: ticking a task still works, at once', lr.inner_text('#cnt') == '3 z 8 zrobione dziś' and lr.inner_text('#curN') == 'Bit: miks')
     ld = land(1366, 800, 'light', False, locale='en-GB')
