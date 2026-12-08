@@ -10,7 +10,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - Keep it one file, and keep the structure and style that are already there.
    - Every on-screen text goes through `t('English text')` and needs a Polish entry in the `PL` dictionary. The tests check this.
 2. **Test** with `python3 tests/test_board.py`.
-   - It runs Playwright with Chromium, takes about 11 minutes and does about 630 checks (give it a 20-minute timeout, or run it in the background).
+   - It runs Playwright with Chromium, takes about 11 minutes and does about 700 checks (give it a 20-minute timeout, or run it in the background).
    - Add a check for anything new.
    - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out".
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
@@ -34,7 +34,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
   - `board_media`: clips and backgrounds, stored in 256 KB parts
   - `board_members`: `email`, `owner`
 - **Functions:** `board_push`, `board_snapshot`, `board_media_*`, `board_ping`, and `board_access` / `board_access_set`. The last two let owners manage who has access, from Settings → Sync → Who has access.
-- **Board collections** (in the artifact's database and synced as rows of `board_docs`): items, rhythms, plan, goals, habits, events, ideas, chat, skins, meta, trash, requests, notes, health (sleep log, meals, weekly menu).
+- **Board collections** (in the artifact's database and synced as rows of `board_docs`): items, rhythms, plan, goals, habits, events, ideas, chat, skins, meta, trash, requests, notes, health (sleep log, meals, weekly menu), mail (important Gmail that Claude writes in with its Gmail connector: `subj`, `from`, `why`, `imp` 1–3, `at`, `url`, `done`).
 - **Who can read:** only logins listed in `board_members` can read anything (row-level security).
 - **Database changes** need the Supabase connector signed in to Frank's Supabase account.
 - **Email limits:** Supabase's built-in email only reaches people on Frank's Supabase team, and only about 2 an hour. No custom SMTP is set up yet.

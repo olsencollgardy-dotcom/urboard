@@ -1581,6 +1581,9 @@ with sync_playwright() as p:
     fk.wait_for_timeout(4500)
     wd = srv['docs'].get('items|' + str(wid)) or {}
     check('v31 web copy: the waiting ask reaches the cloud', ((wd.get('data') or {}).get('prep') or {}).get('st') == 'q', str(wd)[:300])
+    fk.evaluate("window.__open = null; window.open = (u) => { window.__open = u }; openSettings()"); fk.wait_for_timeout(200); fk.click('#setD [data-stab="prof"]'); fk.wait_for_timeout(200); fk.click('#setD #mailGo'); fk.wait_for_timeout(250)
+    check('v42 Gmail in the web copy: opens claude.ai with the request ready', (fk.evaluate('window.__open') or '').startswith('https://claude.ai/new?q=') and 'Gmail' in fk.evaluate("decodeURIComponent(window.__open || '')"), str(fk.evaluate('window.__open'))[:80])
+    fk.evaluate("document.getElementById('setD').close()")
     check('v31 web copy page no errors', not fk.errs, '; '.join(fk.errs))
     # Claude open anywhere picks it up within a sync, claiming it first so two open copies don't both do it
     cq = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, FAKE_SB); cq.wait_for_timeout(300)
@@ -1874,6 +1877,7 @@ with sync_playwright() as p:
       nativeCallback: () => 'x',
       nativePromise: (p, m, o) => { if (p !== 'LocalNotifications') return Promise.resolve({}); if (m === 'requestPermissions') { window.__ln.perm++; return Promise.resolve({display: 'granted'}) }
         if (m === 'getPending') return Promise.resolve({notifications: window.__ln.sched.length ? window.__ln.sched[window.__ln.sched.length - 1].map(n => ({id: n.id})) : []});
+        if (m === 'createChannel') { window.__ln.chan = (window.__ln.chan || 0) + 1; window.__ln.chanImp = o.importance; return Promise.resolve({}) }
         if (m === 'cancel') { window.__ln.cancel.push(o.notifications.length); return Promise.resolve({}) } if (m === 'schedule') { window.__ln.sched.push(o.notifications); return Promise.resolve({}) } return Promise.resolve({}) } }"""
     rm = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, FAKELN, 'window.__noShift = 1'); rm.clock.install(time='2026-12-06T07:00:00'); rm.reload(); rm.wait_for_timeout(600)
     rm.evaluate("""async () => { const db = await window.claude.use('db'); await db.collection('events').doc('evr').set({t: 'Analiza wykład', d: '2026-12-06', at: '10:00', end: '11:30', loc: 'Sala 1', al: ''}) }"""); rm.wait_for_timeout(200)
@@ -1899,8 +1903,101 @@ with sync_playwright() as p:
     T4 = rm.evaluate('window.__ln.sched')[-1]
     hrs = [int(rm.evaluate(f"new Date('{n['schedule']['at']}').getHours()")) for n in T4 if not n['title'].startswith('Bedtime')]
     check('v41 reminders: nothing during quiet hours (21:00–07:00), except the bedtime reminder itself', all(7 <= h < 21 for h in hrs) and any(x['title'].startswith('Bedtime') for x in T4), str([(x['title'], x['schedule']['at']) for x in T4]))
+    L5 = rm.evaluate('window.__ln.sched')[-1]
+    check('v42 reminders pop up: they go through their own high-importance channel', all(n.get('channelId') == 'urboard-pop' for n in L5) and rm.evaluate("window.__ln.chan") >= 1 and rm.evaluate("window.__ln.chanImp") >= 4)
+    check('v42 reminders: each everyday option says what it does (morning summary explained)', 'One notification with your day' in rm.inner_text('#setD [data-pane="rem"]') and rm.locator('#setD .remg').count() == 2 and 'Study and work' in rm.inner_text('#setD [data-pane="rem"]'))
     check('v41 reminders page no errors', not rm.errs, '; '.join(rm.errs))
     check('v41 Android app: has the reminders plugin', '@capacitor/local-notifications' in open(_T + '/../native/android/package.json', encoding='utf-8').read())
+    # notes: a cleaner box, search, files from the device sorted into boxes and opened from their note
+    nf = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#notes'); nf.wait_for_timeout(300)
+    check('v42 notes: one clean box with a paperclip, Record and Add, and a search field', nf.is_visible('#noteF #noteFile svg') and nf.is_visible('#noteMic') and nf.is_visible('#noteQ') and nf.get_attribute('#noteT', 'rows') == '1')
+    h0 = nf.evaluate("document.getElementById('noteT').offsetHeight"); nf.fill('#noteT', 'linia\n' * 6); nf.wait_for_timeout(100)
+    check('v42 notes: the box grows as you write', nf.evaluate("document.getElementById('noteT').offsetHeight") > h0 + 40)
+    nf.fill('#noteT', ''); nf.dispatch_event('#noteT', 'input')
+    import tempfile
+    td = tempfile.mkdtemp(); open(td + '/Analiza_wyklad_5.pdf', 'wb').write(b'%PDF-1.4 fake'); open(td + '/zakupy.txt', 'w').write('mleko, chleb, jajka'); open(td + '/wakacje.jpg', 'wb').write(b'\xff\xd8\xff fake')
+    nf.set_input_files('#noteFiles', [td + '/Analiza_wyklad_5.pdf', td + '/zakupy.txt', td + '/wakacje.jpg']); nf.wait_for_timeout(600)
+    fl = [v for k, v in nf.evaluate("[...window.__cols.notes]") if v.get('file')]
+    by = {v['file']['name']: v for v in fl}
+    check('v42 files: each file becomes a note with its name', len(fl) == 3 and by['Analiza_wyklad_5.pdf']['t'].startswith('Analiza wyklad 5'), str([v['t'][:30] for v in fl]))
+    check('v42 files: sorted by themselves (lecture PDF → Studies, a photo → Other)', by['Analiza_wyklad_5.pdf']['cat'] == 'study' and by['wakacje.jpg']['cat'] == 'other')
+    check('v42 files: a text file brings its text into the note', 'mleko, chleb' in by['zakupy.txt']['t'])
+    check('v42 files: the card shows the file kind and size', 'PDF' in nf.inner_text('#notes .note:has-text("Analiza wyklad")'))
+    nf.fill('#noteQ', 'analiza'); nf.wait_for_timeout(150)
+    check('v42 search: finds notes and files by name or text', nf.locator('#notes .note').count() == 1 and 'Analiza' in nf.inner_text('#notes'))
+    nf.fill('#noteQ', 'xyzxyz'); nf.wait_for_timeout(150)
+    check('v42 search: says when nothing is found', 'Nothing found' in nf.inner_text('#notes'))
+    nf.fill('#noteQ', ''); nf.wait_for_timeout(150)
+    nf.click('#notes .note:has-text("Analiza wyklad") .ntx'); nf.wait_for_timeout(200)
+    check('v42 files: the note view has Open file (and still Record more)', 'Open file' in nf.inner_text('#sh') and 'Record more' in nf.inner_text('#sh'))
+    nf.evaluate("window.__opened = null; HTMLAnchorElement.prototype.click = function () { window.__opened = [this.href.slice(0, 5), this.target] }; 0")
+    nf.click('#sh button:has-text("Open file")'); nf.wait_for_timeout(300)
+    check('v42 files: Open file opens the file kept on this device', nf.evaluate('window.__opened') == ['blob:', '_blank'], str(nf.evaluate('window.__opened')))
+    nf.evaluate("document.getElementById('sh').close()")
+    check('v42 notes and files page no errors', not nf.errs, '; '.join(nf.errs))
+    # a finger drag reorders tasks in Now (hold, then move)
+    fd = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#board'); fd.wait_for_timeout(300)
+    fd.click('#now [data-nowall]'); fd.wait_for_timeout(200)
+    ids = fd.evaluate("[...document.querySelectorAll('#now .nrest [data-row]')].map(r => r.dataset.row)")
+    fd.evaluate("""async () => { const rows = [...document.querySelectorAll('#now .nrest [data-row]')], a = rows[0], b = rows[rows.length - 1], ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), x = ra.left + 120;
+      const T = (el, type, y) => { const tch = new Touch({identifier: 1, target: el, clientX: x, clientY: y}); el.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [tch], changedTouches: [tch]})) };
+      T(a.querySelector('.kw'), 'touchstart', ra.top + 20); await new Promise(r => setTimeout(r, 450)); for (let k = 1; k <= 6; k++) T(a, 'touchmove', ra.top + 20 + (rb.bottom - ra.top) * k / 6); T(a, 'touchend', rb.bottom) }"""); fd.wait_for_timeout(400)
+    ids2 = fd.evaluate("[...document.querySelectorAll('#now .nrest [data-row]')].map(r => r.dataset.row)")
+    check('v42 finger drag: hold a task in Now and move it down → the order changes and is saved', len(ids) >= 2 and ids2[-1] == ids[0] and ids2[0] != ids[0], f'{ids} → {ids2}')
+    check('v42 finger drag page no errors', not fd.errs, '; '.join(fd.errs))
+    # the add/command field says where a task went, sorts clear ones into an area, and Show jumps to it
+    ad = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#today'); ad.wait_for_timeout(300)
+    ad.fill('#q', 'kolos z fizyki'); ad.wait_for_timeout(80)
+    check('v42 add: the preview shows the area it picked by itself', 'School' in ad.inner_text('#pv'), ad.inner_text('#pv'))
+    ad.press('#q', 'Enter'); ad.wait_for_timeout(250)
+    nw = [v for k, v in ad.evaluate("[...window.__cols.items]") if v.get('t') == 'kolos z fizyki']
+    check('v42 add: a clear task lands in its area (kolos → School › Exams)', len(nw) == 1 and nw[0]['cat'] == 'school' and nw[0]['sub'] == 'exams', str(nw))
+    tx = ad.inner_text('#toast')
+    check('v42 add: the message says where it went, with Undo and Show', 'Tasks › Next' in tx and 'School' in tx and ad.is_visible('#toast .tgo') and 'Undo' in tx, tx)
+    ad.click('#toast .tgo'); ad.wait_for_timeout(250)
+    check('v42 add: Show opens Tasks and lights the new task up', ad.evaluate("location.hash") == '#board' and ad.locator('#v-board .row.glow').count() == 1 and 'kolos z fizyki' in ad.inner_text('#v-board .row.glow'))
+    ad.fill('#q', 'wiadomość o laptopie'); ad.press('#q', 'Enter'); ad.wait_for_timeout(250)
+    check('v42 add: unclear words stay without an area, and the message still says where', 'Tasks › Next' in ad.inner_text('#toast') and [v for k, v in ad.evaluate("[...window.__cols.items]") if v.get('t') == 'wiadomość o laptopie'][0]['cat'] in ('', None))
+    # Delete → “Delete for good?” goes back to Delete when you leave Settings or tap elsewhere
+    ad.evaluate("openSettings ? openSettings() : document.getElementById('setD').showModal()"); ad.wait_for_timeout(250)
+    ad.evaluate("(() => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.dataset.mdel = 'zz1'; b.textContent = 'Delete'; b.id = 'mdT'; document.querySelector('#setD .sform, #setD form').append(b) })()")
+    ad.click('#mdT'); ad.wait_for_timeout(100)
+    armed = 'red' in ad.get_attribute('#mdT', 'class') and 'for good' in ad.inner_text('#mdT')
+    was_open = ad.evaluate("document.getElementById('setD').open"); ad.evaluate("document.getElementById('setD').close()"); ad.wait_for_timeout(100)
+    try: ad.wait_for_function("!document.getElementById('mdT').classList.contains('red')", timeout=3000)
+    except Exception: pass
+    check('v42 media: “Delete for good?” turns back into Delete after leaving Settings', armed and 'red' not in (ad.get_attribute('#mdT', 'class') or '') and 'for good' not in ad.evaluate("document.getElementById('mdT').textContent"), f"armed={armed} cls={ad.get_attribute('#mdT', 'class')} tx={ad.evaluate("document.getElementById('mdT').textContent")}")
+    # the chat on a phone: compact header with New chat, one scrolling row of choices, effort next to the model
+    ad.click('#askB'); ad.wait_for_timeout(300)
+    check('v42 chat on phone: New chat sits in the header as an icon, the title stays one short block', ad.is_visible('#ask .ch #askNew svg') and ad.evaluate("document.getElementById('askH').offsetHeight") < 64)
+    check('v42 chat on phone: Model and Effort side by side, both fully on screen; usage on its own small line', ad.evaluate("(() => { const m = document.querySelector('#ask .cbar label:has(#askM)').getBoundingClientRect(), e = document.getElementById('askEL').getBoundingClientRect(); return Math.abs(m.top - e.top) < 4 && e.right <= innerWidth && m.left >= 0 && e.width > 100 })()") and ad.is_visible('#ask .ause #useN'))
+    opts = ad.evaluate("[...document.querySelectorAll('#askE option')].map(o => o.textContent)")
+    check('v42 effort: Auto, Low, Medium, High in Claude', opts == ['Auto', 'Low', 'Medium', 'High'], str(opts))
+    ad.select_option('#askE', 'high'); ad.wait_for_timeout(150)
+    ad.evaluate("window.__samReply = {reply: 'ok', actions: []}"); ad.fill('#askQ', 'co teraz'); ad.click('#askGo'); ad.wait_for_timeout(400)
+    lo = ad.evaluate('window.__lastOpts') or {}
+    check('v42 effort: the chosen effort goes to Claude and is remembered', lo.get('effort') == 'high' and ad.evaluate("(window.__cols.meta.get('settings') || {}).effort") == 'high', str(lo))
+    ad.evaluate("document.getElementById('ask').close()"); ad.wait_for_timeout(150)
+    # Gmail through Claude: the profile lists what Claude found, most important first; a mail becomes a task
+    ad.evaluate("""(async () => { const db = await window.claude.use('db');
+      await db.collection('mail').doc('g1').set({subj: 'Newsletter tygodniowy', from: 'Sklep', why: '', imp: 1, at: '2026-12-07T08:00:00Z', url: 'https://mail.google.com/mail/u/0/#inbox/1'});
+      await db.collection('mail').doc('g2').set({subj: 'Zaliczenie z analizy', from: 'Dziekanat', why: 'Wyślij potwierdzenie do piątku', imp: 3, at: '2026-12-08T09:00:00Z', url: 'https://mail.google.com/mail/u/0/#inbox/2'});
+      await db.collection('mail').doc('g3').set({subj: 'Bad link', from: 'X', imp: 2, at: '2026-12-08T07:00:00Z', url: 'javascript:alert(1)'}); })()"""); ad.wait_for_timeout(200)
+    ad.evaluate("openSettings()"); ad.wait_for_timeout(200); ad.evaluate(_SHOW, '#setD [data-stab="prof"]'); ad.click('#setD [data-stab="prof"]'); ad.wait_for_timeout(250)
+    subs = ad.evaluate("[...document.querySelectorAll('#setD .mrow b')].map(b => b.textContent)")
+    check('v42 Gmail: the profile lists Claude’s mail, most important first', subs == ['Zaliczenie z analizy', 'Bad link', 'Newsletter tygodniowy'], str(subs))
+    check('v42 Gmail: only https links open (a bad link gets no button)', ad.locator('#setD .mrow a').count() == 2 and ad.is_visible('#setD #mailGo'))
+    ad.click('#setD [data-mtask="g2"]'); ad.wait_for_timeout(300)
+    tk = [v for k, v in ad.evaluate("[...window.__cols.items]") if 'Wyślij potwierdzenie' in v.get('t', '')]
+    check('v42 Gmail: + makes it a task (sorted by itself) and takes it off the list', len(tk) == 1 and tk[0]['cat'] == 'school' and ad.evaluate("window.__cols.mail.get('g2').done") == 1 and ad.locator('#setD .mrow').count() == 2, str(tk))
+    ad.click('#setD [data-mdone="g1"]'); ad.wait_for_timeout(200)
+    check('v42 Gmail: ✓ marks it done', ad.locator('#setD .mrow').count() == 1)
+    ad.evaluate("window.__open = null; window.open = (u) => { window.__open = u }"); ad.click('#setD #mailGo'); ad.wait_for_timeout(250)
+    ib = [v for k, v in ad.evaluate("[...(window.__cols.inbox || new Map())]") if v.get('kind') == 'mail']
+    check('v42 Gmail: Check Gmail asks full Claude here (read only, writes the mail list)', len(ib) == 1 and 'Gmail' in ib[0]['text'] and 'mail' in ib[0]['text'] and 'Read only' in ib[0]['text'] and 'checking your Gmail' in ad.inner_text('#toast'), str(ib)[:200])
+    check('v42 add and delete page no errors', not ad.errs, '; '.join(ad.errs))
+    # the corner clip and background say which file they are; no grey play picture between loops
+    check('v42 clip: a see-through poster on the clip and background videos (no grey play button between loops)', 'poster="${NOPOST}"' in SRC and SRC.count('poster="${NOPOST}"') == 2)
     # rhythm editor: icons and colours as pictures, not words
     fz.evaluate("location.hash = 'habits'"); fz.wait_for_timeout(250); fz.click('#addR'); fz.wait_for_timeout(200)
     check('v37 rhythms: the icon is picked from pictures, not names like “sigma”', fz.locator('#sh [data-pk="icon"] [data-pv] svg').count() >= 20 and fz.locator('#sh select[name="icon"]').count() == 0)
