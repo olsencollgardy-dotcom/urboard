@@ -1,0 +1,48 @@
+# UrBoard: how to work on it (from any Claude account)
+
+This repo is the source of truth. `board.html` is the whole app: one HTML file, vanilla JS, no framework. Everything else is built from it.
+
+Frank writes in a mix of Polish and English, informally. Keep answers short and scannable. When something can't be done, or needs a tool or account he hasn't connected, say so plainly and ask him.
+
+## Change → test → ship
+
+1. **Edit** `board.html` (the app) or `landing.html` (the front page).
+   - Keep it one file, and keep the structure and style that are already there.
+   - Every on-screen text goes through `t('English text')` and needs a Polish entry in the `PL` dictionary. The tests check this.
+2. **Test** with `python3 tests/test_board.py`.
+   - It runs Playwright with Chromium, takes about 7 minutes and does about 525 checks.
+   - Add a check for anything new.
+   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…".
+3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
+4. **Push** to `main`. The commit message decides what happens:
+   - **With `[site]` in it:** Netlify publishes the website. Each publish costs 15 of the 300 free credits a month, so push one `[site]` commit per finished change, not one per small fix.
+   - **Without `[site]`:** no website publish and no credits. Use this for work in progress, tests and docs.
+   - **The Android and Windows apps** load the newest board from the website each time they start. People only need to install a new APK or .exe when something in `native/` changes. GitHub Actions builds both apps and puts them on the `android-latest` and `windows-latest` releases.
+   - **Never upload a zip to Netlify by hand.** Netlify publishes from this repo, so a manual upload doesn't match the repo and is replaced by the next push.
+5. **The Claude version.** The artifact "Frank's board" (slug `1c73471b-93ab-4257-8f4e-5d8bd1d0d926`) exists only on Frank's main Claude account, the one that has it in its artifacts.
+   - On that account, after a change: run `list_files`, then `publish_files` with `index.html` set to `board.html` and `base_version` set to the live version.
+   - From any other account the artifact can't be reached. That is expected: it can't be shared, because it asks for full access to the computer. Leave it, and it gets republished the next time someone works on the main account. Never make a second copy.
+
+## Data (not in this repo)
+
+- The data is in the Supabase project **frank-board** (ref `uvevyzrievrevwnlbnws`), and inside Claude also in the artifact's own database.
+- Only the publishable key is in the code. Never ask for or use the service-role key.
+- **Tables:**
+  - `board_docs`: synced data
+  - `board_snaps`: daily history, kept 30 days
+  - `board_media`: clips and backgrounds, stored in 256 KB parts
+  - `board_members`: `email`, `owner`
+- **Functions:** `board_push`, `board_snapshot`, `board_media_*`, `board_ping`, and `board_access` / `board_access_set`. The last two let owners manage who has access, from Settings → Sync → Who has access.
+- **Who can read:** only logins listed in `board_members` can read anything (row-level security).
+- **Database changes** need the Supabase connector signed in to Frank's Supabase account.
+- **Email limits:** Supabase's built-in email only reaches people on Frank's Supabase team, and only about 2 an hour. No custom SMTP is set up yet.
+
+## Rules
+
+- **Ask Frank first** before:
+  - security or access changes, or adding people
+  - sign-ups, or sending anything
+  - spending money or credits beyond a normal `[site]` publish
+- **No secrets in this repo.** Frank pastes keys into Supabase or Netlify himself.
+- **This repo is public.** Never commit personal data: real tasks, emails, names, reference numbers or screenshots of the real board. Tests and examples use made-up data only.
+- **Behind a proxy**, `gh` commands that use GraphQL may be blocked. Use `gh api` (REST) for releases and `gh run list` for builds.

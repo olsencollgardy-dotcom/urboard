@@ -1,0 +1,14 @@
+{
+"rhythms": [
+{"id":"r_math","name":"Math study","type":"need","times":5,"per":60,"chunk":20,"win":"am","o":1},
+{"id":"r_game","name":"Game making","type":"want","times":3,"per":90,"chunk":90,"win":"eve","o":2},
+{"id":"r_music","name":"Music production","type":"want","times":3,"per":90,"chunk":90,"win":"eve","o":3},
+{"id":"r_gym","name":"Workout","type":"want","times":2,"per":45,"chunk":45,"win":"pm","o":4},
+{"id":"r_market","name":"Market check","type":"want","times":3,"per":15,"chunk":15,"win":"am","o":5},
+{"id":"r_res","name":"Research","type":"want","times":2,"per":30,"chunk":30,"win":"pm","o":6}
+],
+"items": [
+{"id":"s14","n":14,"t":"Suplementy — te, których brakuje","kind":"buy","cat":"","lane":"now","d":"","step":"Write down which ones ran out, then order them in one go.","note":"","since":"","done":""},
+{"id":"s15","n":15,"t":"Kosmetyki do włosów — czego brakuje","kind":"buy","cat":"","lane":"now","d":"","step":"List what's missing, then one shop run.","note":"","since":"","done":""}
+]
+}

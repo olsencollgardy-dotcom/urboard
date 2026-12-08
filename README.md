@@ -1,15 +1,27 @@
 # UrBoard
 
-Frank's day planner. One HTML file (`board.html`) is the whole app; everything else is built from it.
+A day planner: tasks, rhythms, goals, habits, notes and voice notes, all in one place. It works on the web, on Android, on Windows and inside Claude, and every copy stays in sync.
+
+**Use it:** https://urboard.netlify.app
+
+**Download:**
+
+- Android: [UrBoard.apk](https://github.com/olsencollgardy-dotcom/urboard/releases/download/android-latest/UrBoard.apk)
+- Windows: [UrBoard-Setup.exe](https://github.com/olsencollgardy-dotcom/urboard/releases/download/windows-latest/UrBoard-Setup.exe), or [the portable version](https://github.com/olsencollgardy-dotcom/urboard/releases/download/windows-latest/UrBoard-portable.exe)
+
+You only install the apps once. When they start, they load the newest version from the website.
+
+## How it's built
+
+The whole app is one HTML file, `board.html`, written in plain JavaScript. Everything else is made from it.
 
 | Where | What | How it updates |
 |---|---|---|
-| Claude | the board as a Claude artifact (all features) | republished from `board.html` by Claude |
-| Website | https://urboard.netlify.app (`site/`) | Netlify publishes `site/` only for commits whose message contains `[site]` (each publish = 15 of 300 monthly credits) |
-| Android | `UrBoard.apk` on the **android-latest** release | GitHub Actions builds it on every push |
-| Windows | `UrBoard-Setup.exe` / `UrBoard-portable.exe` on the **windows-latest** release | GitHub Actions builds it on every push |
+| Website | `site/`, built by `build.py` | Netlify publishes `site/` from this repo |
+| Android | `native/android` (Capacitor) | GitHub Actions builds the APK. At start, the app loads the newest board from the website |
+| Windows | `native/windows` (Electron) | GitHub Actions builds the .exe. At start, the app loads the newest board from the website |
+| Claude | the board as a Claude artifact, on the owner's account | republished from `board.html` |
 
-- After changing `board.html` or `landing.html`, run `python3 build.py` and commit `site/` too.
-- Data is not in this repo: it lives in the board's own database (Claude) and Supabase (`frank-board`); the apps sign in by email (Settings → Sync).
-- Only the public Supabase key is in the code. Never put secret keys here.
-- `native/android/debug.keystore` signs every APK the same way, so updates install over the old app.
+- **Your data is never in this repo.** It stays on your device, and if you sign in (Settings → Sync), it syncs through Supabase. Only allowed emails can read it.
+- **Only the public Supabase key is in the code.** Row-level security protects the data, and no secret keys belong here.
+- **To work on it:** see `CLAUDE.md`. Run the tests with `python3 tests/test_board.py`; they use made-up data.
