@@ -1,9 +1,9 @@
-# Netlify publishes site/ as it is (no build step). Each publish costs 15 of the 300 free monthly credits, so a push is only built when it
-# is on the `live` branch or its commit message says [site]; anything else is skipped and costs nothing. (This works whichever branch is
-# set as the production branch in Netlify.)
+# PUBLISHING IS OFF (Frank, 8 Dec 2026): the free plan was down to 42 credits, and at 0 Netlify pauses the whole site until the next cycle.
+# Every push is skipped, so nothing costs credits. To publish again, only when Frank says so, change the ignore line to:
+#   ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1; git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
 [build]
   publish = "site"
-  ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1; git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
+  ignore = "exit 0"
 
 [[headers]]
   for = "/version.json"
