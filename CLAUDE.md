@@ -26,6 +26,16 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - **Other accounts:** a copy titled "UrBoard" on another of Frank's Claude accounts is allowed only after Frank says yes for that account. At most one copy per account. It needs the Supabase connector on that account and Cloud sync turned on in the copy. A session on such an account republishes that account's copy (find it with `list_artifacts`) the same way. Never make a copy without his yes. Copies so far: "UrBoard" (slug `64f234f3-055c-4c2f-a78e-1b8de96cb5e1`) on Frank's second account, made 8 Dec 2026 with his yes; it declares db, user, sample, dictation, downloads and mcp (Supabase `execute_sql`). Apps can also set an account up themselves: Settings → Claude accounts → “Set up UrBoard there” opens Claude with a ready message.
    - **How the apps reach Claude without an API key:** a question asked in the phone/PC app waits in its chat (turn marked `wait`). Any board open in Claude picks it up, answers with that account's Claude plan, and the answer syncs back (`relay()` in board.html). Each board open in Claude records itself as `meta/cl-<id>` (`link`, `name`, `at`), and the apps list these under Settings → Claude accounts.
 
+## How Frank wants it to look and feel
+
+- Phone first, and like the Claude app: clean lists, a big title, Back steps back one screen, swipe to close.
+- One thing at a time: Now shows one task, other things fold away. Explanations sit behind a tap on the title, not under every option.
+- Motion is short and smooth (150–300 ms), with no flash, blink or jump when something re-renders. Reduced motion turns it off.
+- Controls follow the theme. No white phone dropdowns: use the board's own menus and buttons.
+- Not generic, and not "AI slop": no glow on everything, no emoji icons, no animation just for show.
+- The UI is Polish when the language is Polish, but Claude's own names (Model, Effort, Low, Medium, High…) stay in English.
+- Always say plainly where something went and what happened (for example "→ Zadania › Dalej" with a Show button).
+
 ## Data (not in this repo)
 
 - The data is in the Supabase project **frank-board** (ref `uvevyzrievrevwnlbnws`), and inside Claude also in the artifact's own database.
