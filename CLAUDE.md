@@ -16,7 +16,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
 4. **Push** to `main`, then publish when the change is finished:
    - **Pushing to `main`** publishes nothing and costs nothing. Use it for work in progress, tests and docs.
-   - **To publish:** run `git push origin main:live`. Netlify publishes the website only from the `live` branch, and each publish costs 15 of the 300 free credits a month. So publish once per finished change, not after every small fix.
+   - **To publish:** put `[site]` in the commit message, push to `main`, then run `git push origin main:live`. Netlify builds a push only when it is on `live` or says `[site]` (see `netlify.toml`), so this works whichever branch Netlify uses for production. Each publish costs 15 of the 300 free credits a month, so publish once per finished change, not after every small fix.
    - **The Android and Windows apps** load the newest board from the website each time they start. People only need to install a new APK or .exe when something in `native/` changes. GitHub Actions builds both apps and puts them on the `android-latest` and `windows-latest` releases.
    - **Never upload a zip to Netlify by hand.** Netlify publishes from this repo, so a manual upload doesn't match the repo and is replaced by the next push.
 5. **The Claude version.** The artifact "Frank's board" (slug `1c73471b-93ab-4257-8f4e-5d8bd1d0d926`) exists only on Frank's main Claude account, the one that has it in its artifacts.

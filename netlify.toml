@@ -1,8 +1,9 @@
-# Netlify publishes site/ as it is (no build step). Each publish costs 15 of the 300 free monthly credits, so only the `live` branch is
-# built (git push origin main:live); pushes to main or any other branch are skipped and cost nothing.
+# Netlify publishes site/ as it is (no build step). Each publish costs 15 of the 300 free monthly credits, so a push is only built when it
+# is on the `live` branch or its commit message says [site]; anything else is skipped and costs nothing. (This works whichever branch is
+# set as the production branch in Netlify.)
 [build]
   publish = "site"
-  ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1 || exit 0"
+  ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1; git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
 
 [[headers]]
   for = "/version.json"
