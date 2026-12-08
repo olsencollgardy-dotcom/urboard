@@ -38,4 +38,10 @@ for n in (192, 512):
         if i < 2: d.line([(x0 + .7 * w, y), (x0 + 1.35 * w, y + .75 * w), (x0 + 2.4 * w, y - .85 * w)], fill='white', width=w // 2)
         d.rounded_rectangle([x0 + 4 * w, y - w // 2, int(S * .8), y + w // 2], radius=w // 2, fill=(255, 255, 255, 235 if i < 2 else 140))
     im.resize((n, n), Image.LANCZOS).save(D + f'icon-{n}.png')
-print('built')
+# the apps check version.json to fetch a newer board by themselves; v only moves when the board itself changed
+import hashlib, time
+h = hashlib.sha256(plain.encode('utf-8')).hexdigest()[:16]
+try: old = json.load(open(D + 'version.json'))
+except Exception: old = {}
+json.dump({'v': old['v'] if old.get('h') == h else int(time.time()), 'h': h}, open(D + 'version.json', 'w'))
+print('built', open(D + 'version.json').read())

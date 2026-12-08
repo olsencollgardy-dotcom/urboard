@@ -21,7 +21,7 @@ jobs:
       - name: Build the installer and the portable .exe
         working-directory: native/windows
         run: |
-          mkdir -p www && cp ../../site/urboard.html www/index.html && cp ../../site/icon-512.png www/icon.png
+          mkdir -p www && cp ../../site/urboard.html www/board.html && cp ../../site/icon-512.png www/icon.png && cp ../../site/version.json www/version.json
           npm install --no-audit --no-fund
           npx electron-builder --win --publish never
       - uses: actions/upload-artifact@v4
@@ -30,7 +30,7 @@ jobs:
         with:
           tag_name: windows-latest
           name: UrBoard for Windows (latest)
-          body: "Built from ${{ github.sha }}. UrBoard-Setup.exe installs it (Start menu icon); UrBoard-portable.exe runs without installing. Windows may say 'unknown publisher': More info → Run anyway."
+          body: "Built from ${{ github.sha }}. UrBoard-Setup.exe installs it (Start menu icon); UrBoard-portable.exe runs without installing. After that it updates itself from the website. Windows may say 'unknown publisher': More info → Run anyway."
           files: |
             native/windows/dist/UrBoard-Setup.exe
             native/windows/dist/UrBoard-portable.exe

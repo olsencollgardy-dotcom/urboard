@@ -2,7 +2,7 @@ name: Android app (APK)
 on:
   push:
     branches: [main]
-    paths: ['site/urboard.html', 'native/android/**', '.github/workflows/android.yml']
+    paths: ['site/urboard.html', 'native/loader.html', 'native/android/**', '.github/workflows/android.yml']
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -21,7 +21,8 @@ jobs:
       - name: Capacitor project with the board inside
         working-directory: native/android
         run: |
-          mkdir -p www && cp ../../site/urboard.html www/index.html
+          mkdir -p www && cp ../../site/urboard.html www/board.html
+          sed "s/__V__/$(node -p "require('../../site/version.json').v")/" ../loader.html > www/index.html
           npm install --no-audit --no-fund
           npx cap add android
           npx @capacitor/assets generate --android || echo "icons: kept the default ones"
@@ -38,6 +39,6 @@ jobs:
         with:
           tag_name: android-latest
           name: UrBoard for Android (latest)
-          body: "Built from ${{ github.sha }}. On the phone: download UrBoard.apk, open it, and allow installing from this source. A new build installs over the old one."
+          body: "Built from ${{ github.sha }}. On the phone: download UrBoard.apk, open it, and allow installing from this source. After that it updates itself from the website; a new APK is only needed when the app itself changes."
           files: UrBoard.apk
           make_latest: false

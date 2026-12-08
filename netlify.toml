@@ -3,3 +3,14 @@
 [build]
   publish = "site"
   ignore = "git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
+
+# the Android and Windows apps read these two to update themselves
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/urboard.html"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"

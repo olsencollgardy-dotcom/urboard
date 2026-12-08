@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>UrBoard</title>
+<style>html,body{margin:0;height:100%;background:#0b0b0f}</style></head><body>
+<script>
+// UrBoard app start: if the website has a newer board than the one inside the app, fetch it once and keep it (so updates arrive without
+// reinstalling, and it still works offline); otherwise open the board that came with the app
+(async () => {
+  const V = __V__, K = 'urboard.app', S = 'https://urboard.netlify.app/';
+  let cur = null; try { cur = JSON.parse(localStorage.getItem(K)) } catch (_) {}
+  try {
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), 2500);
+    const j = await (await fetch(S + 'version.json', { cache: 'no-store', signal: c.signal })).json(); clearTimeout(tm);
+    if (+j.v > V && (!cur || +cur.v < +j.v)) {
+      const html = await (await fetch(S + 'urboard.html', { cache: 'no-store' })).text();
+      if (html.length > 100000 && html.includes('</html>')) { cur = { v: +j.v, html }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
+    }
+  } catch (_) {}
+  if (cur && +cur.v > V) { document.open(); document.write(cur.html); document.close() } else location.replace('board.html');
+})();
+</script></body></html>
