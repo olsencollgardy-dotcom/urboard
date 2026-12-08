@@ -1233,7 +1233,9 @@ with sync_playwright() as p:
     fv.evaluate("document.getElementById('setD').close()"); fv.wait_for_timeout(100); fv.evaluate("document.getElementById('askB').click()"); fv.wait_for_timeout(200)
     fv.fill('#askQ', 'co dziś najpierw'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(5000)
     wt = [d['data'] for k, d in srv['docs'].items() if k.startswith('chat|') and d.get('data') and any(x[0] == 'co dziś najpierw' for x in d['data'].get('turns', []))]
-    check('v44 app with no Claude, signed in: the question waits in the chat for the board in Claude (synced), and says so', len(wt) == 1 and any(x[0] == 'co dziś najpierw' and len(x) > 2 and x[2] == 'wait' for x in wt[0]['turns']) and 'Waiting for your board in Claude' in fv.inner_text('#askOut') and fv.locator('#askOut .qwait a').count() >= 1, str(wt)[:200])
+    check('v44 app with no Claude, signed in: the question waits in the chat for the board in Claude (synced), and says so', len(wt) == 1 and any(x[0] == 'co dziś najpierw' and len(x) > 2 and x[2] == 'wait' for x in wt[0]['turns']) and 'No up-to-date board in Claude yet' in fv.inner_text('#askOut') and fv.locator('#askOut .qwait a[href^="https://claude.ai/new?q="]').count() >= 1, str(wt)[:200])
+    fv.fill('#askQ', 'co dziś najpierw'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(300)
+    check('v47 app: the same question again doesn’t wait twice', sum(1 for x in fv.evaluate("(window.__chatTurns = [...document.querySelectorAll('#askOut .me')].map(x => x.textContent))") if x == 'co dziś najpierw') == 1)
     fv.evaluate("document.getElementById('ask').close()"); fv.click('#setB'); fv.wait_for_timeout(200)
     fam = fv.evaluate("getComputedStyle(document.querySelector('#setD .em')).fontFamily")
     check('v37 emails are in the plain font', 'system-ui' in fam, fam)
@@ -2031,6 +2033,10 @@ with sync_playwright() as p:
     ad.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('chat').doc('cphone').set({title: 'z telefonu', at: '2026-12-08T17:00:00Z', upd: '2026-12-08T17:00:00Z', turns: [['przenieś matmę na wieczór', '', 'wait']]}) })()"""); ad.wait_for_timeout(2500)
     rt = (ad.evaluate("(window.__cols.chat.get('cphone') || {}).turns") or [[]])[0]
     check('v44 relay: the board in Claude answers a question that waits from the phone app, and the answer goes back into that chat', rt[:2] == ['przenieś matmę na wieczór', 'Matma przeniesiona na wieczór'] and len(rt) == 2 and 'przenieś matmę na wieczór' in (ad.evaluate('window.__lastPrompt') or ''), str(rt))
+    ad.evaluate("window.__samReply = {reply: 'Dodane', actions: []}")
+    ad.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('chat').doc('cdup').set({title: 'z PC', at: '2026-12-08T18:00:00Z', upd: '2026-12-08T18:00:00Z', turns: [['dodaj zadanie testowe', '', 'wait'], ['dodaj zadanie testowe', '', 'wait'], ['a', '', 'wait']]}) })()"""); ad.wait_for_timeout(3500)
+    dt = ad.evaluate("(window.__cols.chat.get('cdup') || {}).turns") or []
+    check('v47 relay: a repeated question is answered once, a one-letter one is skipped (no double changes, no wasted asks)', len(dt) == 3 and dt[0][1] == 'Dodane' and 'Same question as above' in dt[1][1] and 'Too short' in dt[2][1] and all(len(x) == 2 for x in dt), str(dt))
     # Claude accounts: each board open in Claude says where it is; one account → a card in Profile, more → a tab of their own
     ca = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, "window.__clRef = 'https://claude.ai/artifact/AbC123xyz'", url=PAGE + '#today'); ca.wait_for_timeout(4200)
     me = ca.evaluate("(window.__cols.meta.get('cl-AbC123xyz') || null)")
