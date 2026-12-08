@@ -1,10 +1,9 @@
-# Netlify publishes site/ as it is (no build step). Each publish costs 15 of the 300 free monthly credits, so the website only updates
-# when a commit message says [site]; every other push (app builds, small fixes) is skipped and costs nothing.
+# Netlify publishes site/ as it is (no build step). Each publish costs 15 of the 300 free monthly credits, so only the `live` branch is
+# built (git push origin main:live); pushes to main or any other branch are skipped and cost nothing.
 [build]
   publish = "site"
-  ignore = "git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
+  ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1 || exit 0"
 
-# the Android and Windows apps read these two to update themselves
 [[headers]]
   for = "/version.json"
   [headers.values]
