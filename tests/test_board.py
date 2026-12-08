@@ -1851,6 +1851,23 @@ with sync_playwright() as p:
     pick = tn.locator('#nowv details[data-nsec=more] [data-tfoc]').first.get_attribute('data-tfoc'); tn.locator('#nowv details[data-nsec=more] [data-tfoc]').first.click(); tn.wait_for_timeout(300)
     check('v39 Today › Now: “put on top” swaps it in, the headline and Lock in follow, the list folds again', tn.get_attribute('#nowv > .blk', 'data-blk') == pick and tn.get_attribute('#nowv [data-lock]', 'data-lock') == pick and not tn.evaluate("document.querySelector('#nowv details[data-nsec=more]').open"))
     check('v39 Today › Now page no errors', not tn.errs, '; '.join(tn.errs))
+    # Android app: the phone's Back button (App plugin) steps back inside the board, and only leaves from Today
+    FAKEAPP = """window.__exit = 0; window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'App', methods: []}, {name: 'SpeechRecognition', methods: []}],
+      nativeCallback: (p, m, o, cb) => { if (p === 'App' && m === 'addListener' && o.eventName === 'backButton') window.__back = cb; return 'cb1' },
+      nativePromise: (p, m) => { if (p === 'App' && m === 'exitApp') window.__exit++; return Promise.resolve({}) } }"""
+    ab = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, FAKEAPP); ab.wait_for_timeout(300)
+    BK = lambda: (ab.evaluate('window.__back({canGoBack: false})'), ab.wait_for_timeout(450))
+    check('v40 Android Back: the board listens to the phone’s Back button', ab.evaluate('typeof window.__back') == 'function')
+    ab.click('#setB'); ab.wait_for_timeout(400); ab.evaluate("document.querySelector('#setD [data-stab=look]').click()"); ab.wait_for_timeout(300)
+    BK(); check('v40 Android Back: in a Settings section → back to the list', ab.evaluate("document.getElementById('setD').open") and ab.is_visible('#setD .snav'))
+    BK(); check('v40 Android Back: on the Settings list → Settings closes, the app stays', not ab.evaluate("document.getElementById('setD').open") and ab.evaluate('window.__exit') == 0)
+    ab.click('#tabsBot [data-view="notes"]'); ab.wait_for_timeout(300)
+    BK(); check('v40 Android Back: on another tab → back to Today', ab.is_visible('#v-today') and ab.evaluate('window.__exit') == 0)
+    BK(); check('v40 Android Back: on Today → leaves the app', ab.evaluate('window.__exit') == 1)
+    check('v40 Android Back page no errors', not ab.errs, '; '.join(ab.errs))
+    OLDAPP = """window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'SpeechRecognition', methods: []}], nativeCallback: () => 'x', nativePromise: () => Promise.resolve({}) }"""
+    oa = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, OLDAPP); oa.wait_for_timeout(3000)
+    check('v40 an older Android app without the Back plugin says to install the new one (once a day)', 'Install the new app' in oa.inner_text('#toast') and 'Download' in oa.inner_text('#toast'))
     # rhythm editor: icons and colours as pictures, not words
     fz.evaluate("location.hash = 'habits'"); fz.wait_for_timeout(250); fz.click('#addR'); fz.wait_for_timeout(200)
     check('v37 rhythms: the icon is picked from pictures, not names like “sigma”', fz.locator('#sh [data-pk="icon"] [data-pv] svg').count() >= 20 and fz.locator('#sh select[name="icon"]').count() == 0)
