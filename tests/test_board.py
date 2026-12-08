@@ -1208,6 +1208,8 @@ with sync_playwright() as p:
     fv.evaluate("document.getElementById('askB').click()"); fv.wait_for_timeout(200); fv.fill('#askQ', 'zaplanuj mi dzień'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(300)
     check('v43 chat without Claude here: the send button / Enter answers why, and offers the question in claude.ai', 'isn’t connected' in fv.inner_text('#askOut') and 'Sign in to the cloud' in fv.inner_text('#askOut') and fv.locator('#askOut a[href^="https://claude.ai/new?q="]').count() == 1, fv.inner_text('#askOut')[-200:])
     fv.evaluate("document.getElementById('ask').close()"); fv.wait_for_timeout(100)
+    fv.evaluate("document.getElementById('abq').value = 'co mam teraz zrobić'; document.getElementById('abf').requestSubmit()"); fv.wait_for_timeout(3500)
+    check('v43 desk companion without Claude here: says why (sign in) and offers the question in claude.ai', 'Sign in to the cloud' in fv.text_content('#abt') and fv.locator('#abub a.ablk[href^="https://claude.ai/new?q="]').count() == 1, fv.text_content('#abt'))
     fv.click('#setB'); fv.wait_for_timeout(150)
     check('file version: sign-in fields for the cloud', fv.locator('#setD #syIn').count() == 1 and fv.locator('#setD #syPw').count() == 1 and 'this browser only' in fv.inner_text('#st'))
     fv.fill('#setD #syMail', 'frank@example.com'); fv.fill('#setD #syPw', 'secret123'); fv.click('#setD #syUp'); fv.wait_for_timeout(300)
