@@ -1,9 +1,10 @@
 // UrBoard for Windows: the board in its own window, no browser. Data syncs through Supabase once signed in (Settings → Sync).
-// At start it fetches a newer board from the website if there is one (kept for offline), so updates arrive without reinstalling.
+// At start it looks for a newer board on GitHub (free, every change pushed to the repo) and on the website, and takes the newest one
+// (kept for offline), so updates arrive without reinstalling.
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const path = require('path'), fs = require('fs');
 
-const SITE = 'https://urboard.netlify.app/';
+const SRC = ['https://raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/', 'https://urboard.netlify.app/'];
 const BUNDLED = require('./www/version.json').v;
 if (!app.requestSingleInstanceLock()) app.quit();
 let win = null;
@@ -28,10 +29,11 @@ async function boardFile() {
   const f = path.join(app.getPath('userData'), 'board.html'), vf = f + '.v';
   let v = 0; try { v = +fs.readFileSync(vf, 'utf8') || 0; } catch (_) {}
   try {
-    const j = await (await fetch(SITE + 'version.json', { cache: 'no-store', signal: AbortSignal.timeout(2500) })).json();
-    if (+j.v > Math.max(v, BUNDLED)) {
-      const html = await (await fetch(SITE + 'urboard.html', { cache: 'no-store', signal: AbortSignal.timeout(20000) })).text();
-      if (html.length > 100000 && html.includes('</html>')) { fs.writeFileSync(f, html); fs.writeFileSync(vf, String(j.v)); v = +j.v; }
+    const ver = async s => ({ s, v: +(await (await fetch(s + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(3000) })).json()).v || 0 });
+    const best = (await Promise.allSettled(SRC.map(ver))).filter(r => r.status === 'fulfilled').map(r => r.value).sort((a, b) => b.v - a.v)[0];
+    if (best && best.v > Math.max(v, BUNDLED)) {
+      const html = await (await fetch(best.s + 'urboard.html?t=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) })).text();
+      if (html.length > 100000 && html.includes('</html>')) { fs.writeFileSync(f, html); fs.writeFileSync(vf, String(best.v)); v = best.v; }
     }
   } catch (_) {}
   return v > BUNDLED ? f : path.join(__dirname, 'www', 'board.html');

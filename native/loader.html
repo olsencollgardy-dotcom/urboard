@@ -2,17 +2,17 @@
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>UrBoard</title>
 <style>html,body{margin:0;height:100%;background:#0f0d0c}</style></head><body>
 <script>
-// UrBoard app start: if the website has a newer board than the one inside the app, fetch it once and keep it (so updates arrive without
-// reinstalling, and it still works offline); otherwise open the board that came with the app
+// UrBoard app start: looks for a newer board on GitHub (free, every change pushed to the repo) and on the website, takes the newest one,
+// keeps it (so it still works offline) and opens it; otherwise it opens the board that came with the app
 (async () => {
-  const V = __V__, K = 'urboard.app', S = 'https://urboard.netlify.app/';
+  const V = __V__, K = 'urboard.app', SRC = ['https://raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/', 'https://urboard.netlify.app/'];
   let cur = null; try { cur = JSON.parse(localStorage.getItem(K)) } catch (_) {}
+  const ver = async s => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 3000); try { const j = await (await fetch(s + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: c.signal })).json(); return { s, v: +j.v || 0 } } finally { clearTimeout(tm) } };
   try {
-    const c = new AbortController(), tm = setTimeout(() => c.abort(), 2500);
-    const j = await (await fetch(S + 'version.json', { cache: 'no-store', signal: c.signal })).json(); clearTimeout(tm);
-    if (+j.v > V && (!cur || +cur.v < +j.v)) {
-      const html = await (await fetch(S + 'urboard.html', { cache: 'no-store' })).text();
-      if (html.length > 100000 && html.includes('</html>')) { cur = { v: +j.v, html }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
+    const best = (await Promise.allSettled(SRC.map(ver))).filter(r => r.status === 'fulfilled').map(r => r.value).sort((a, b) => b.v - a.v)[0];
+    if (best && best.v > V && (!cur || +cur.v < best.v)) {
+      const html = await (await fetch(best.s + 'urboard.html?t=' + Date.now(), { cache: 'no-store' })).text();
+      if (html.length > 100000 && html.includes('</html>')) { cur = { v: best.v, html }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
     }
   } catch (_) {}
   if (cur && +cur.v > V) { document.open(); document.write(cur.html); document.close() } else location.replace('board.html');
