@@ -1460,7 +1460,7 @@ with sync_playwright() as p:
     # ---- v32: Clean mode first, what it pauses hidden; Dev tab only for Frank's copies; request history folded; languages; header; sliding segments
     v2 = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK); v2.click('#setB'); v2.wait_for_timeout(150)
     check('v32: Clean mode is the first thing in General', v2.evaluate("document.querySelector('#setD [data-pane=\"gen\"] h3').firstChild.textContent") == 'Clean mode')
-    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,media,more,dev')
+    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,rem,media,more,dev')
     v2.bring_to_front()
     sl = v2.evaluate("""() => new Promise(r => { const mo = new MutationObserver(() => { if (document.querySelector('#setD .segth')) { mo.disconnect(); r(true) } }); mo.observe(document.getElementById('setD'), { childList: true, subtree: true });
       document.querySelector('#setD [data-set="det"][data-v="full"]').click(); setTimeout(() => { mo.disconnect(); r(false) }, 1500) })""")
@@ -1774,7 +1774,8 @@ with sync_playwright() as p:
     sp.click('#setD [data-sback]'); sp.wait_for_timeout(300)
     sp.evaluate("document.getElementById('setD').scrollTop = 0"); h2o = sp.evaluate("getComputedStyle(document.getElementById('setH')).opacity")
     sp.evaluate("document.querySelector('#setD .sform').style.paddingBottom = '1200px'; document.getElementById('setD').scrollTop = 200; document.getElementById('setD').dispatchEvent(new Event('scroll'))"); sp.wait_for_timeout(700)
-    check('v38 settings: the big title tucks into the bar when you scroll', h2o == '0' and sp.evaluate("document.querySelector('#setD .sform').classList.contains('scr')") and sp.evaluate("getComputedStyle(document.getElementById('setH')).opacity") == '1', h2o)
+    sp.wait_for_function("getComputedStyle(document.getElementById('setH')).opacity === '1'", timeout=3000)
+    check('v38 settings: the big title tucks into the bar when you scroll', h2o == '0' and sp.evaluate("document.querySelector('#setD .sform').classList.contains('scr')"), h2o)
     sp.evaluate("document.querySelector('#setD .sform').style.paddingBottom = ''; document.getElementById('setD').scrollTop = 0")
     an2 = sp.evaluate("getComputedStyle(document.getElementById('setD')).animationName")
     check('v38 settings: slides in from the side on a phone', an2 == 'sDrawer', an2)
@@ -1868,6 +1869,38 @@ with sync_playwright() as p:
     OLDAPP = """window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'SpeechRecognition', methods: []}], nativeCallback: () => 'x', nativePromise: () => Promise.resolve({}) }"""
     oa = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, OLDAPP); oa.wait_for_timeout(3000)
     check('v40 an older Android app without the Back plugin says to install the new one (once a day)', 'Install the new app' in oa.inner_text('#toast') and 'Download' in oa.inner_text('#toast'))
+    # reminders: Settings › Reminders; the Android app schedules them on the phone, filtered by area, importance and quiet hours
+    FAKELN = """window.__ln = {sched: [], cancel: [], perm: 0}; window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'LocalNotifications', methods: []}, {name: 'App', methods: []}],
+      nativeCallback: () => 'x',
+      nativePromise: (p, m, o) => { if (p !== 'LocalNotifications') return Promise.resolve({}); if (m === 'requestPermissions') { window.__ln.perm++; return Promise.resolve({display: 'granted'}) }
+        if (m === 'getPending') return Promise.resolve({notifications: window.__ln.sched.length ? window.__ln.sched[window.__ln.sched.length - 1].map(n => ({id: n.id})) : []});
+        if (m === 'cancel') { window.__ln.cancel.push(o.notifications.length); return Promise.resolve({}) } if (m === 'schedule') { window.__ln.sched.push(o.notifications); return Promise.resolve({}) } return Promise.resolve({}) } }"""
+    rm = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, FAKELN, 'window.__noShift = 1'); rm.clock.install(time='2026-12-06T07:00:00'); rm.reload(); rm.wait_for_timeout(600)
+    rm.evaluate("""async () => { const db = await window.claude.use('db'); await db.collection('events').doc('evr').set({t: 'Analiza wykład', d: '2026-12-06', at: '10:00', end: '11:30', loc: 'Sala 1', al: ''}) }"""); rm.wait_for_timeout(200)
+    rm.click('#setB'); rm.wait_for_timeout(300)
+    check('v41 reminders: their own row in Settings › App, Off at first', rm.is_visible('#setD [data-stab="rem"]') and 'Off' in rm.inner_text('#setD [data-stab="rem"]'))
+    rm.evaluate("document.querySelector('#setD [data-stab=rem]').click()"); rm.wait_for_timeout(300)
+    check('v41 reminders: says they come even when the app is closed (Android app)', 'even when the app is closed' in rm.inner_text('#setD [data-pane="rem"]'))
+    rm.click('#setD [data-remon="1"]'); rm.wait_for_timeout(500); rm.clock.run_for(3500); rm.wait_for_timeout(300)
+    L = (rm.evaluate('window.__ln.sched') or [[]])[-1]; T_ = [n['title'] for n in L]
+    check('v41 reminders: turning them on asks for permission, then schedules them on the phone', rm.evaluate('window.__ln.perm') == 1 and len(L) >= 3, str(T_))
+    check('v41 reminders: the morning plan at 8:00', any(x.startswith('Your day:') for x in T_) and any(n['schedule']['at'].startswith('2026-12-06') for n in L if n['title'].startswith('Your day')), str(T_))
+    check('v41 reminders: a calendar event 15 min before', 'In 15 min: Analiza wykład' in T_, str(T_))
+    check('v41 reminders: bedtime (Health › Sleep) and meal times', any(x.startswith('Bedtime in 30 min') for x in T_) and any('time' in x or ':' in x for x in T_ if x.split(':')[0] in ('Breakfast', 'Lunch', 'Dinner') or x.endswith(' time')), str(T_))
+    check('v41 reminders: dates go out in the phone plugin’s format', all(len(n['schedule']['at']) == 24 and n['schedule']['at'].endswith('Z') for n in L))
+    check('v41 reminders: settings show areas, everyday reminders, Health and quiet hours', rm.locator('#setD [data-remarea]').count() == 8 and rm.locator('#setD [data-remsw]').count() >= 5 and rm.locator('#setD [data-remt="q0"]').count() == 1)
+    rm.click('#setD [data-remarea="health"]'); rm.wait_for_timeout(300); rm.clock.run_for(3500); rm.wait_for_timeout(300)
+    T2 = [n['title'] for n in rm.evaluate('window.__ln.sched')[-1]]
+    check('v41 reminders: switching Health off drops bedtime and meals, the old ones are cancelled first', not any(x.startswith('Bedtime') for x in T2) and not any(x.endswith(' time') for x in T2) and len(rm.evaluate('window.__ln.cancel')) >= 1, str(T2))
+    rm.click('#setD [data-remarea="health"]'); rm.wait_for_timeout(200); rm.click('#setD [data-remimp="1"]'); rm.wait_for_timeout(300); rm.clock.run_for(3500); rm.wait_for_timeout(300)
+    T3 = [n['title'] for n in rm.evaluate('window.__ln.sched')[-1]]
+    check('v41 reminders: “only what matters” keeps events and bedtime, drops unplanned meal times', 'In 15 min: Analiza wykład' in T3 and any(x.startswith('Bedtime') for x in T3) and not any(x.endswith(' time') for x in T3), str(T3))
+    rm.locator('#setD [data-remt="q0"]').fill('21:00'); rm.locator('#setD [data-remt="q0"]').dispatch_event('change'); rm.wait_for_timeout(300); rm.clock.run_for(3500); rm.wait_for_timeout(300)
+    T4 = rm.evaluate('window.__ln.sched')[-1]
+    hrs = [int(rm.evaluate(f"new Date('{n['schedule']['at']}').getHours()")) for n in T4 if not n['title'].startswith('Bedtime')]
+    check('v41 reminders: nothing during quiet hours (21:00–07:00), except the bedtime reminder itself', all(7 <= h < 21 for h in hrs) and any(x['title'].startswith('Bedtime') for x in T4), str([(x['title'], x['schedule']['at']) for x in T4]))
+    check('v41 reminders page no errors', not rm.errs, '; '.join(rm.errs))
+    check('v41 Android app: has the reminders plugin', '@capacitor/local-notifications' in open(_T + '/../native/android/package.json', encoding='utf-8').read())
     # rhythm editor: icons and colours as pictures, not words
     fz.evaluate("location.hash = 'habits'"); fz.wait_for_timeout(250); fz.click('#addR'); fz.wait_for_timeout(200)
     check('v37 rhythms: the icon is picked from pictures, not names like “sigma”', fz.locator('#sh [data-pk="icon"] [data-pv] svg').count() >= 20 and fz.locator('#sh select[name="icon"]').count() == 0)
