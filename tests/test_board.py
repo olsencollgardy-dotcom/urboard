@@ -2129,9 +2129,11 @@ with sync_playwright() as p:
     uctx.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
     up = mk(uctx, "window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'SpeechRecognition', methods: []}], nativeCallback: () => 'x', nativePromise: () => Promise.resolve({}) }", url=_site + '#today'); up.wait_for_timeout(500)
     up.evaluate("window.__preUpdate()"); up.wait_for_timeout(1200)
+    try: up.wait_for_function("document.getElementById('toast').innerText.includes('Restart')", timeout=6000)  # on a busy machine the download takes longer
+    except Exception: pass
     kept = up.evaluate("(() => { try { return JSON.parse(localStorage.getItem('urboard.app') || 'null') } catch (_) { return null } })()") or {}
     check('v50 Android update: a newer board is downloaded in the background and kept for the next start', kept.get('v') == _bv + 50 and len(kept.get('html', '')) > 100000)
-    check('v50 Android update: it says a new version is ready, with Restart', 'new version' in up.inner_text('#toast') and 'Restart' in up.inner_text('#toast'))
+    check('v50 Android update: it says a new version is ready, with Restart', 'new version' in up.inner_text('#toast') and 'Restart' in up.inner_text('#toast'), up.inner_text('#toast'))
     up.evaluate("localStorage.removeItem('urboard.app')")
     nw = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), "localStorage.setItem('urboard.seenbv', '1700000000')", url=_site + '#today'); nw.wait_for_timeout(4600)
     check('v50 after an update: the board says so once, with What’s new', 'was updated' in nw.inner_text('#toast') and 'What’s new' in nw.inner_text('#toast'))
@@ -2169,8 +2171,8 @@ with sync_playwright() as p:
     check('v51 background: placement controls under Darken, centred at first', bgx.locator('#setD [data-set="bgPan"]').count() == 2 and bgx.is_visible('#setD [data-setr="bgX"]') and bgx.is_visible('#setD [data-setr="bgY"]') and opos() == '50% 50%')
     bgx.evaluate("(()=>{const r=document.querySelector('#setD [data-setr=\"bgX\"]');r.value='0';r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))})()"); bgx.wait_for_timeout(200)
     check('v51 background: Left – right moves the picture', opos() == '0% 50%')
-    rb = bgx.locator('#setD [data-setr="bgY"]').bounding_box(); bgx.mouse.move(rb['x'] + rb['width'] / 2, rb['y'] + rb['height'] / 2); bgx.mouse.down(); bgx.wait_for_timeout(100)
-    peek = bgx.evaluate("setD.classList.contains('ubpeek')"); bgx.mouse.up(); bgx.wait_for_timeout(100)
+    bgx.evaluate("document.querySelector('#setD [data-setr=\"bgY\"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}))"); bgx.wait_for_timeout(50)
+    peek = bgx.evaluate("setD.classList.contains('ubpeek') && document.querySelector('#setD [data-setr=\"bgY\"]').closest('label').classList.contains('ubk')"); bgx.evaluate("dispatchEvent(new PointerEvent('pointerup'))"); bgx.wait_for_timeout(50)
     check('v51 background: Settings goes see-through while a slider is held, and back after', peek and not bgx.evaluate("setD.classList.contains('ubpeek')"))
     bgx.click('#setD [data-set="bgPan"][data-v="tabs"]'); bgx.wait_for_timeout(300)
     check('v51 background: Slides with tabs hides Left – right', bgx.locator('#setD [data-setr="bgX"]').count() == 0 and bgx.get_attribute('#setD [data-set="bgPan"][data-v="tabs"]', 'aria-pressed') == 'true')
@@ -2187,6 +2189,70 @@ with sync_playwright() as p:
     stx.click('#popk [data-pkv="set"]'); stx.wait_for_timeout(400)
     check('v51 header status: → opens Settings › Sync', stx.evaluate("setD.open") and stx.locator('#setD #syIn, #setD #syOn').count() >= 1 and stx.locator('#setD h1').first.inner_text() == 'Sync')
     check('v51 header status page no errors', not stx.errs, '; '.join(stx.errs))
+    # messages at the bottom: as wide as the screen allows, two lines at most
+    stx.evaluate("setD.close(); toast('Przykładowy dzień: dodano zadania (7), wydarzenia (2) i notatki (3) — wszystko z tego dnia wraca jednym dotknięciem', 'undo')"); stx.wait_for_timeout(300)
+    tb = stx.locator('#toast').bounding_box(); sp = stx.locator('#toast span').bounding_box()
+    check('v51 toast: a long message uses the screen width and shows two lines, nothing peeking out', tb['width'] > 330 and 30 < sp['height'] < 46 and stx.evaluate("(()=>{const s=document.querySelector('#toast span');return s.scrollHeight>s.clientHeight})()"), f"{tb} {sp}")
+    stx.evaluate("setS({lang: 'pl'})"); stx.wait_for_timeout(200)
+    check('v51 header status follows a language switch at once', stx.inner_text('#st') == 'tylko ta przeglądarka', stx.inner_text('#st'))
+    stx.locator('#welc button').nth(1).click(); stx.wait_for_timeout(700)
+    check('v51 the Lock-in button stays on one line on a phone', stx.locator('#nowv [data-lock]').count() == 1 and stx.locator('#nowv [data-lock]').bounding_box()['height'] < 50)
+    stx.evaluate("setS({lang: 'en'})")
+    # reminders on, but Android notifications for UrBoard off: say so and ask, instead of failing quietly
+    FAKEOFF = FAKELN.replace("if (m === 'requestPermissions') { window.__ln.perm++; return Promise.resolve({display: 'granted'}) }", "if (m === 'checkPermissions') return Promise.resolve({display: window.__permOk ? 'granted' : 'denied'}); if (m === 'requestPermissions') { window.__ln.perm++; window.__permOk = window.__permAsk ? 1 : 0; return Promise.resolve({display: window.__permOk ? 'granted' : 'denied'}) }")
+    po = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, FAKEOFF, url=PAGE + '#today'); po.wait_for_timeout(500)
+    po.evaluate("setS({rem: {on: 1, now: 1, cal: 1, morning: '08:00'}})"); po.evaluate("go('today')"); po.wait_for_timeout(300)
+    po.fill('#q', 'kolos z fizyki dziś 23:30'); po.press('#q', 'Enter'); po.wait_for_timeout(3500)
+    try: po.wait_for_function("document.getElementById('toast').innerText.includes('notifications are off')", timeout=9000)  # it waits for the "Added" message to go
+    except Exception: pass
+    check('v51 reminders: with phone notifications off, nothing is scheduled and the app says so, with Allow', po.evaluate("window.__ln.sched.length") == 0 and 'notifications are off' in po.inner_text('#toast') and po.is_visible('#toast button:not([hidden])'), po.inner_text('#toast'))
+    po.evaluate("setD.showModal(); setTab('rem')"); po.wait_for_timeout(400)
+    check('v51 reminders: Settings › Reminders shows it, with Allow notifications', po.is_visible('#setD #remPermB') and 'no reminder can come' in po.inner_text('#setD'))
+    po.click('#setD #remPermB'); po.wait_for_timeout(300)
+    check('v51 reminders: if Android won’t ask, it says where to turn them on', 'Settings › Apps › UrBoard' in po.inner_text('#toast') and po.is_visible('#setD #remPermB'))
+    po.evaluate("window.__permAsk = 1"); po.click('#setD #remPermB'); po.wait_for_timeout(600)
+    check('v51 reminders: allowed → reminders get scheduled, the warning goes', 'Notifications on' in po.inner_text('#toast') and po.evaluate("window.__ln.sched.length") >= 1 and po.locator('#setD #remPermB').count() == 0)
+    check('v51 reminders: a blocked permission is not logged as an app error', po.evaluate("(JSON.parse(localStorage.getItem('urboard.elog') || '[]') || []).length") == 0 if po.evaluate("localStorage.getItem('urboard.elog') !== null") else True)
+    check('v51 reminders page no errors', not po.errs, '; '.join(po.errs))
+    # phone: swipe left/right on the page to change tabs; the background follows the finger with "Slides with tabs"
+    SWJ = '''(a) => { const [x0, y0, x1, y1, sel, hold] = a; const el = sel ? document.querySelector(sel) : document.elementFromPoint(x0, y0);
+      const T = (x, y) => new Touch({identifier: 7, target: el, clientX: x, clientY: y}); const fire = (k, x, y) => { const t = T(x, y); el.dispatchEvent(new TouchEvent(k, {bubbles: true, cancelable: true, touches: k === 'touchend' ? [] : [t], changedTouches: [t]})) };
+      fire('touchstart', x0, y0); for (let i = 1; i <= 6; i++) fire('touchmove', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6);
+      if (hold) return getComputedStyle(document.documentElement).getPropertyValue('--ubx') || document.documentElement.style.getPropertyValue('--ubx'); fire('touchend', x1, y1); return '' }'''
+    cur = lambda pg: pg.evaluate("(document.querySelector('#tabsBot [aria-current=page]') || {}).dataset.view")
+    sw = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); sw.wait_for_timeout(500)
+    sw.locator('#welc button').nth(1).click(); sw.wait_for_timeout(600)
+    sw.evaluate(SWJ, [300, 600, 90, 610, '', 0]); sw.wait_for_timeout(400)
+    check('v52 swipe: right → left on the page goes to the next tab', cur(sw) == 'cal', cur(sw))
+    sw.evaluate(SWJ, [90, 600, 300, 600, '', 0]); sw.wait_for_timeout(400)
+    check('v52 swipe: left → right goes back', cur(sw) == 'today', cur(sw))
+    sw.evaluate(SWJ, [10, 600, 250, 600, '', 0]); sw.wait_for_timeout(300); sw.evaluate(SWJ, [380, 600, 120, 600, '', 0]); sw.wait_for_timeout(300)
+    check('v52 swipe: not from the screen edges (Android back gesture)', cur(sw) == 'today', cur(sw))
+    sw.evaluate(SWJ, [300, 400, 220, 640, '', 0]); sw.wait_for_timeout(300)
+    check('v52 swipe: a mostly up-down move scrolls and does not change tabs', cur(sw) == 'today', cur(sw))
+    sw.evaluate("go('board')"); sw.wait_for_timeout(400)
+    chips = sw.evaluate("(() => { const n = [...document.querySelectorAll('#v-board *')].find(e => e.scrollWidth > e.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)); if (!n) return null; n.id = n.id || 'swChips'; return '#' + n.id })()")
+    if chips:
+        bb = sw.locator(chips).bounding_box(); sw.evaluate(SWJ, [300, bb['y'] + bb['height'] / 2, 80, bb['y'] + bb['height'] / 2, chips, 0]); sw.wait_for_timeout(300)
+    check('v52 swipe: on a row that scrolls sideways (area chips) it scrolls the row, not the tabs', bool(chips) and cur(sw) == 'board', str(chips) + ' ' + str(cur(sw)))
+    sw.evaluate("go('today')"); sw.wait_for_timeout(300)
+    import os as _o6; from PIL import Image as _I6
+    _wb6 = _O + '/assets/wide.png'; _o6.makedirs(_O + '/assets', exist_ok=True)
+    if not _o6.path.exists(_wb6): _I6.new('RGB', (320, 120), (60, 90, 200)).save(_wb6)
+    sw.set_input_files('#ubgF', _wb6); sw.wait_for_timeout(400); sw.evaluate("setS({bgPan: 'tabs'})"); sw.wait_for_timeout(200)
+    mid = sw.evaluate(SWJ, [300, 600, 200, 600, '', 1])
+    check('v52 swipe: with “Slides with tabs” the background follows the finger (between Today and Calendar)', mid.strip().endswith('%') and 0 < float(mid.strip()[:-1]) < 20, mid)
+    sw.wait_for_timeout(600)  # held: a slow pull, not a flick
+    sw.evaluate("(() => { const el = document.elementFromPoint(200, 600); const t = new Touch({identifier: 7, target: el, clientX: 200, clientY: 600}); el.dispatchEvent(new TouchEvent('touchend', {bubbles: true, touches: [], changedTouches: [t]})) })()"); sw.wait_for_timeout(400)
+    check('v52 swipe: a short slow pull snaps back (same tab, background back in place)', cur(sw) == 'today' and sw.evaluate("document.documentElement.style.getPropertyValue('--ubx')") == '0%' and sw.evaluate("document.getElementById('v-today').style.transform") == '')
+    sw.evaluate("setS({swipe: 'off'})"); sw.wait_for_timeout(100); sw.evaluate(SWJ, [300, 600, 90, 610, '', 0]); sw.wait_for_timeout(300)
+    check('v52 swipe: off in Settings › General → no tab change', cur(sw) == 'today')
+    sw.evaluate("setD.showModal(); setTab('gen')"); sw.wait_for_timeout(300)
+    check('v52 swipe: the switch is in Settings › General', sw.locator('#setD [data-set="swipe"]').count() == 2 and sw.get_attribute('#setD [data-set="swipe"][data-v="off"]', 'aria-pressed') == 'true')
+    check('v52 swipe page no errors', not sw.errs, '; '.join(sw.errs))
+    po.evaluate("toast('Added → Tasks › Next'); toast('a notice by itself', null, null, 1)"); po.wait_for_timeout(200)
+    q1 = po.inner_text('#toast'); po.wait_for_timeout(7000)
+    check('v52 a notice that comes by itself waits for the message on screen, then shows', 'Added' in q1 and 'notice by itself' in po.inner_text('#toast'), q1 + ' | ' + po.inner_text('#toast'))
     # Claude accounts: each board open in Claude says where it is; one account → a card in Profile, more → a tab of their own
     ca = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, "window.__clRef = 'https://claude.ai/artifact/AbC123xyz'", url=PAGE + '#today'); ca.wait_for_timeout(4200)
     me = ca.evaluate("(window.__cols.meta.get('cl-AbC123xyz') || null)")

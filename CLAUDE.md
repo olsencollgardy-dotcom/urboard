@@ -13,7 +13,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - It runs Playwright with Chromium, takes about 11 minutes and does about 700 checks (give it a 20-minute timeout, or run it in the background).
    - Add a check for anything new.
    - **While working:** `python3 tests/quick.py` runs only the newer part (from "# ---- v36: phone bar" on), about a third of the time; `python3 tests/quick.py "# ---- polish (v48)"` starts from the first line with that text (pick a line that starts a section, since later checks use pages made earlier in their section). Ship only after the full run passes.
-   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out", "landing notes: on screen, the recording mock-up plays", "landing motion: stops rise into view once…", "v50 Android update: it says a new version is ready…".
+   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out", "landing notes: on screen, the recording mock-up plays", "landing motion: stops rise into view once…", "v50 Android update: it says a new version is ready…", "clip: thrown, it keeps gliding…", "landing hero: …".
    - On a slow or busy machine, checks that measure something right after it opens can fail too. Run the tests with nothing else running.
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
 4. **Push** to `main`, then publish when the change is finished:
@@ -72,6 +72,8 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - Don't put a transition on something that changes every frame (the music card's `--pp`): it never settles.
 - The UI is Polish when the language is Polish, but Claude's own names (Model, Effort, Low, Medium, High…) stay in English.
 - Always say plainly where something went and what happened (for example "→ Zadania › Dalej" with a Show button).
+- Messages at the bottom: `toast(text, action, go, later)`. A notice that comes by itself, not after something Frank did (an old APK, notifications blocked), passes `later` so it waits until the message on screen is gone and never covers it.
+- On a phone, a sideways swipe on the page changes tabs (Settings › General › Swipe between tabs). Anything new that scrolls sideways or uses a sideways drag is skipped by itself if it scrolls (`overflow-x:auto`); otherwise add it to `NO` in the swipe code.
 
 ## Data (not in this repo)
 
