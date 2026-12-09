@@ -1247,6 +1247,7 @@ with sync_playwright() as p:
     check('v48 app, wake set up: with no board open in Claude it wakes Claude and says the answer comes in 1–3 min', len(srv['wake']) == 2 and 'Claude was woken up: the answer comes in 1–3 min' in fv.inner_text('#askOut .qwait >> nth=-1'), fv.inner_text('#askOut')[-300:])
     fv.fill('#askQ', 'i jeszcze pojutrze'); fv.press('#askQ', 'Enter'); fv.wait_for_timeout(600)
     check('v48 app: a second question right after does not wake Claude again (one session answers every waiting turn)', len(srv['wake']) == 2 and 'woken up' in fv.inner_text('#askOut .qwait >> nth=-1'))
+    check('v53 a waiting question can be opened in the Claude app at once, with the question filled in', fv.locator('#askOut .qwait >> nth=-1').locator('a[href="https://claude.ai/new?q=i%20jeszcze%20pojutrze"]').count() == 1 and 'Ask in the Claude app now' in fv.inner_text('#askOut .qwait >> nth=-1'))
     fv.evaluate("document.getElementById('ask').close()"); fv.click('#setB'); fv.wait_for_timeout(200)
     srv['wake_mode'] = None; fv.evaluate("openSettings()"); fv.wait_for_timeout(200); fv.click('#setD [data-stab="prof"]'); fv.wait_for_timeout(1200)
     check('v50 wake: the apps say “Answers with nothing open” isn’t set up yet, with the two steps', 'Not set up yet' in fv.inner_text('#setD [data-pane="prof"] .wk') and fv.locator('#setD .wk .wks li').count() == 2)
@@ -1265,8 +1266,12 @@ with sync_playwright() as p:
     fv.keyboard.press('Escape'); fv.fill('#q', 'task from the file version'); fv.press('#q', 'Enter'); fv.wait_for_timeout(1800)
     check('file version: changes go up live', any(d.get('data') and d['data'].get('t') == 'task from the file version' for d in srv['docs'].values()))
     srv['clk'][0] += 50; srv['docs']['notes|claude-1'] = {'coll': 'notes', 'id': 'claude-1', 'data': {'t': 'From Claude on the PC', 'cat': 'idea'}, 'updated_at': '2030-01-01T00:59:00.000+00:00'}
+    srv['docs']['meta|mcp'] = {'coll': 'meta', 'id': 'mcp', 'data': {'at': '2030-01-01T00:58:00.000Z', 'via': 'claude'}, 'updated_at': '2030-01-01T00:59:00.000+00:00'}
+    srv['docs']['meta|junk'] = {'coll': 'meta', 'id': 'junk', 'data': {'x': 'not for the apps'}, 'updated_at': '2030-01-01T00:59:00.000+00:00'}
     fv.wait_for_timeout(5000)
     check('file version: changes from the other copies come down by themselves within seconds', 'From Claude on the PC' in (fv.evaluate("localStorage.getItem('frank-board.local')") or ''))
+    loc = fv.evaluate("localStorage.getItem('frank-board.local')") or ''
+    check('v53 when Claude last used the board (meta/mcp) comes down too; other meta rows don’t', '"via":"claude"' in loc and 'not for the apps' not in loc)
     fv.close()
     st2 = c27f.new_page(); st2.goto(PAGE); st2.wait_for_timeout(300); st2.evaluate("localStorage.setItem('frank-board.sb', JSON.stringify({at: 'tok-stranger@x.com', rt: 'r', exp: Date.now() + 3600e3, email: 'stranger@x.com'})); localStorage.removeItem('frank-board.sync.rest')"); st2.reload(); st2.wait_for_timeout(1800)
     st2.click('#setB'); st2.wait_for_timeout(150)
@@ -1494,7 +1499,7 @@ with sync_playwright() as p:
     # ---- v32: Clean mode first, what it pauses hidden; Dev tab only for Frank's copies; request history folded; languages; header; sliding segments
     v2 = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK); v2.click('#setB'); v2.wait_for_timeout(150)
     check('v32: Clean mode is the first thing in General', v2.evaluate("document.querySelector('#setD [data-pane=\"gen\"] h3').firstChild.textContent") == 'Clean mode')
-    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,rem,media,more,dev')
+    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,rem,media,more,news,dev')
     v2.bring_to_front()
     sl = v2.evaluate("""() => new Promise(r => { const mo = new MutationObserver(() => { if (document.querySelector('#setD .segth')) { mo.disconnect(); r(true) } }); mo.observe(document.getElementById('setD'), { childList: true, subtree: true });
       document.querySelector('#setD [data-set="det"][data-v="full"]').click(); setTimeout(() => { mo.disconnect(); r(false) }, 1500) })""")
@@ -2138,7 +2143,7 @@ with sync_playwright() as p:
     nw = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), "localStorage.setItem('urboard.seenbv', '1700000000')", url=_site + '#today'); nw.wait_for_timeout(4600)
     check('v50 after an update: the board says so once, with What’s new', 'was updated' in nw.inner_text('#toast') and 'What’s new' in nw.inner_text('#toast'))
     nw.click('#toast .tgo, #toast button >> nth=0'); nw.wait_for_timeout(500)
-    check('v50 What’s new: the list in Settings › More, newest first', nw.is_visible('#setD .news') and 'Menus in the board’s colours' in nw.inner_text('#setD .news'))
+    check('v53 What’s new: its own page, newest release open first, older ones folded', nw.is_visible('#setD .news') and nw.evaluate("(() => { const g = [...document.querySelectorAll('#setD .news .nwg')]; return g.length >= 3 && g[0].open && g.slice(1).every(x => !x.open) && g[0].querySelector('summary b').textContent === 'UrBoard in the Claude app' })()"))
     # full notes open to read; to-dos tick; Edit switches to writing
     rn = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#notes'); rn.wait_for_timeout(300)
     rn.click('#noteK [data-nk="full"]'); rn.wait_for_timeout(150); rn.click('#noteNew'); rn.wait_for_timeout(300)
@@ -2250,6 +2255,39 @@ with sync_playwright() as p:
     sw.evaluate("setD.showModal(); setTab('gen')"); sw.wait_for_timeout(300)
     check('v52 swipe: the switch is in Settings › General', sw.locator('#setD [data-set="swipe"]').count() == 2 and sw.get_attribute('#setD [data-set="swipe"][data-v="off"]', 'aria-pressed') == 'true')
     check('v52 swipe page no errors', not sw.errs, '; '.join(sw.errs))
+    # What's new: its own page in Settings (App), a dot until opened; each change a short title and one line
+    wn = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); wn.wait_for_timeout(400)
+    wn.evaluate("openSettings()"); wn.wait_for_timeout(300)
+    row = wn.locator('#setD .snav [data-stab="news"]')
+    check('v53 What’s new is a row in Settings › App, marked New until opened', row.count() == 1 and 'New' in row.inner_text())
+    row.click(); wn.wait_for_timeout(400)
+    first = wn.evaluate("[...document.querySelectorAll('#setD .news .nwg')[0].querySelectorAll('.nwl li')].map(li => [li.querySelector('b').textContent, (li.querySelector('span') || {}).textContent || ''])")
+    check('v53 What’s new: the newest release lists short titles, each with one line of detail', len(first) >= 3 and all(0 < len(t) <= 40 for t, d in first) and all(d for t, d in first), str(first)[:300])
+    wn.click('#setD .news .nwg >> nth=1 >> summary'); wn.wait_for_timeout(250)
+    check('v53 What’s new: an older release opens with a tap', wn.evaluate("document.querySelectorAll('#setD .news .nwg')[1].open"))
+    wn.evaluate("setBack()"); wn.wait_for_timeout(250)
+    check('v53 What’s new: once opened, the New mark goes', 'New' not in wn.inner_text('#setD .snav [data-stab="news"]'))
+    check('v53 What’s new is no longer in More', wn.evaluate("!document.querySelector('#setD [data-pane=more] .news')"))
+    check('v53 What’s new page no errors', not wn.errs, '; '.join(wn.errs))
+    # UrBoard in the Claude app: a card in Profile with the connector link, whether Claude sign-in is ready, and when Claude last used the board
+    for ready in (False, True):
+        mc = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, permissions=['clipboard-read', 'clipboard-write']), url=PAGE + '#today')
+        mc.route('**/auth/v1/.well-known/oauth-authorization-server', (lambda ok: lambda r: r.fulfill(status=200 if ok else 404, content_type='application/json', body='{"issuer":"x"}' if ok else '{}'))(ready))  # Playwright passes the request as a 2nd argument, so no default-argument trick
+        mc.wait_for_timeout(300); mc.evaluate("openSettings(); setTab('prof')"); mc.wait_for_timeout(700)
+        card = mc.inner_text('#setD [data-pane=prof] .mcp')
+        if not ready:
+            check('v53 Claude app card: in Profile, with the connector link and the three steps', 'UrBoard in the Claude app' in card and 'functions/v1/board-mcp' in card and mc.locator('#setD .mcp .wks li').count() == 3)
+            check('v53 Claude app card: says when sign-in for Claude isn’t switched on yet', 'Not ready yet' in card, card[:400].replace('\n', ' | '))
+            mc.click('#mcpCopy'); mc.wait_for_timeout(300)
+            clip = mc.evaluate("navigator.clipboard.readText().catch(() => '')")
+            check('v53 Claude app card: Copy link copies the connector address', clip.endswith('/functions/v1/board-mcp') and 'Link copied' in mc.inner_text('#toast'), clip)
+        else:
+            check('v53 Claude app card: says Ready to connect once sign-in is on', 'Ready to connect' in card, card[:300])
+            mc.evaluate("put('meta', 'mcp', {at: new Date(Date.now() - 5 * 60e3).toISOString(), via: 'claude'})"); mc.wait_for_timeout(400)
+            mc.evaluate("renderSettings()"); mc.wait_for_timeout(300)
+            card = mc.inner_text('#setD [data-pane=prof] .mcp')
+            check('v53 Claude app card: after Claude used the board, it says Connected and when, steps folded', 'Connected. Claude last used your board' in card and mc.locator('#setD .mcp details.mcpd').count() == 1 and not mc.evaluate("document.querySelector('#setD .mcp details.mcpd').open"), card[:300])
+        check('v53 Claude app card page no errors' + (' (ready)' if ready else ''), not mc.errs, '; '.join(mc.errs))
     po.evaluate("toast('Added → Tasks › Next'); toast('a notice by itself', null, null, 1)"); po.wait_for_timeout(200)
     q1 = po.inner_text('#toast'); po.wait_for_timeout(7000)
     check('v52 a notice that comes by itself waits for the message on screen, then shows', 'Added' in q1 and 'notice by itself' in po.inner_text('#toast'), q1 + ' | ' + po.inner_text('#toast'))
