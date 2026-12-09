@@ -7,6 +7,11 @@
 (async () => {
   const V = __V__, K = 'urboard.app', SRC = ['https://raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/', 'https://urboard.netlify.app/'];
   let cur = null; try { cur = JSON.parse(localStorage.getItem(K)) } catch (_) {}
+  const open = () => { if (cur && +cur.v > V && typeof cur.html === 'string') { document.open(); document.write(cur.html); document.close() } else location.replace('board.html') };
+  // the board itself looks for new versions in the background and notes when it last did (K + '.chk'); if that was in the
+  // last 6 hours, what is kept is the newest there is, so open at once instead of waiting for the network
+  let chk = 0; try { chk = +localStorage.getItem(K + '.chk') || 0 } catch (_) {}
+  const age = Date.now() - chk; if (chk && age >= 0 && age < 6 * 3600e3) return open();
   const ver = async s => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 3000); try { const j = await (await fetch(s + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: c.signal })).json(); return { s, v: +j.v || 0 } } finally { clearTimeout(tm) } };
   try {
     const best = (await Promise.allSettled(SRC.map(ver))).filter(r => r.status === 'fulfilled').map(r => r.value).sort((a, b) => b.v - a.v)[0];
@@ -14,7 +19,8 @@
       const html = await (await fetch(best.s + 'urboard.html?t=' + Date.now(), { cache: 'no-store' })).text();
       if (html.length > 100000 && html.includes('</html>')) { cur = { v: best.v, html }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
     }
+    if (best) try { localStorage.setItem(K + '.chk', String(Date.now())) } catch (_) {}
   } catch (_) {}
-  if (cur && +cur.v > V) { document.open(); document.write(cur.html); document.close() } else location.replace('board.html');
+  open();
 })();
 </script></body></html>

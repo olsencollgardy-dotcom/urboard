@@ -762,6 +762,7 @@ with sync_playwright() as p:
     # ---- notes: they sort themselves, can be sorted by newest / importance / stage
     nt = page(hash='#notes'); nt.wait_for_timeout(300)
     check('notes: own tab, empty state', nt.is_visible('#v-notes') and nt.is_visible('#noteT') and 'No notes yet' in nt.inner_text('#notes'))
+    check('v50 notes: an empty list shows no filters, sorting or search yet', not nt.is_visible('#noteC') and not nt.is_visible('#noteS') and not nt.is_visible('#noteQ'))
     for x in ['Kolos z analizy w piątek, powtórzyć pochodne', 'Pomysł: apka do beatów z AI', 'kupić żarówkę', 'Pilne: oddać sprawozdanie z laborki']:
         nt.fill('#noteT', x); nt.click('#noteF button.blue'); nt.wait_for_timeout(150)
     cats = nt.evaluate("[...document.querySelectorAll('#notes .note')].map(n => n.querySelector('.ntx').textContent.slice(0, 6) + ':' + n.className.split(' ')[1])")
@@ -1937,7 +1938,7 @@ with sync_playwright() as p:
     check('v41 Android app: has the reminders plugin', '@capacitor/local-notifications' in open(_T + '/../native/android/package.json', encoding='utf-8').read())
     # notes: a cleaner box, search, files from the device sorted into boxes and opened from their note
     nf = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#notes'); nf.wait_for_timeout(300)
-    check('v42 notes: one clean box with a paperclip, Record and Add, and a search field', nf.is_visible('#noteF #noteFile svg') and nf.is_visible('#noteMic') and nf.is_visible('#noteQ') and nf.get_attribute('#noteT', 'rows') == '1')
+    check('v42 notes: one clean box with a paperclip, Record and Add (the search shows once there are notes)', nf.is_visible('#noteF #noteFile svg') and nf.is_visible('#noteMic') and not nf.is_visible('#noteQ') and nf.get_attribute('#noteT', 'rows') == '1')
     h0 = nf.evaluate("document.getElementById('noteT').offsetHeight"); nf.fill('#noteT', 'linia\n' * 6); nf.wait_for_timeout(100)
     check('v42 notes: the box grows as you write', nf.evaluate("document.getElementById('noteT').offsetHeight") > h0 + 40)
     nf.fill('#noteT', ''); nf.dispatch_event('#noteT', 'input')
@@ -1950,6 +1951,7 @@ with sync_playwright() as p:
     check('v42 files: sorted by themselves (lecture PDF → Studies, a photo → Other)', by['Analiza_wyklad_5.pdf']['cat'] == 'study' and by['wakacje.jpg']['cat'] == 'other')
     check('v42 files: a text file brings its text into the note', 'mleko, chleb' in by['zakupy.txt']['t'])
     check('v42 files: the card shows the file kind and size', 'PDF' in nf.inner_text('#notes .note:has-text("Analiza wyklad")'))
+    check('v50 notes: the search field shows once there are notes', nf.is_visible('#noteQ'))
     nf.fill('#noteQ', 'analiza'); nf.wait_for_timeout(150)
     check('v42 search: finds notes and files by name or text', nf.locator('#notes .note').count() == 1 and 'Analiza' in nf.inner_text('#notes'))
     nf.fill('#noteQ', 'xyzxyz'); nf.wait_for_timeout(150)
@@ -2173,6 +2175,25 @@ with sync_playwright() as p:
     hb2.click('#tabsBot [data-view="board"]'); hb2.wait_for_timeout(200); hb2.evaluate('history.back()'); hb2.wait_for_timeout(400)
     check('v39 Back: from another tab, Back returns to Today; the start page adds no extra step', hb2.is_visible('#v-today') and L0 == 2, str(L0))
     check('v37 apps: Android and Windows look for a newer board on GitHub as well as the website', 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in LD and 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in MJ and 'urboard.netlify.app' in LD)
+    # the Android app start: opens at once when the board checked for versions recently, else checks first; never stuck
+    import tempfile as _tf, os as _os2
+    _ld = _tf.mkdtemp(); open(_ld + '/index.html', 'w', encoding='utf-8').write(LD.replace('__V__', '1000')); open(_ld + '/board.html', 'w').write('<html><body>BUILTIN</body></html>')
+    _hits = []
+    def _route(r):
+        _hits.append(r.request.url)
+        if 'version.json' in r.request.url: return r.fulfill(status=200, content_type='application/json', body='{"v": 1010}')
+        return r.fulfill(status=200, content_type='text/html', body='<html><body>NEWBOARD ' + 'x' * 110000 + '</body></html>')
+    lc = b.new_context(); lc.route('https://raw.githubusercontent.com/**', _route); lc.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
+    lp1 = lc.new_page(); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(800)
+    check('v50 app start: first start checks, downloads the newer board and opens it', 'NEWBOARD' in lp1.content() and any('version.json' in u for u in _hits))
+    _hits.clear(); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(500)
+    check('v50 app start: right after a check it opens at once, without waiting for the network', 'NEWBOARD' in lp1.content() and not _hits, str(_hits))
+    lp1.evaluate("localStorage.setItem('urboard.app.chk', String(Date.now() - 7 * 3600e3))"); lc.unroute('https://raw.githubusercontent.com/**'); lc.route('https://raw.githubusercontent.com/**', lambda r: r.abort())
+    lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(800)
+    check('v50 app start: offline after a long time, it still opens the kept board', 'NEWBOARD' in lp1.content())
+    lp1.evaluate("localStorage.removeItem('urboard.app'); localStorage.setItem('urboard.app.chk', String(Date.now()))"); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(500)
+    check('v50 app start: nothing kept → the board that came with the app', 'BUILTIN' in lp1.content())
+    lc.close()
     # ---- polish (v48): one-row header beside the Claude panel, one-line title and hint, Polish leftovers
     _ms = '"meta": [{"id": "bridge", "trigger": "trig_test"}'; assert _ms in MOCK
     MPL = MOCK.replace(_ms, _ms + ', {"id": "settings", "lang": "pl"}')
