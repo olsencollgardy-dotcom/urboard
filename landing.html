@@ -7,7 +7,7 @@
 <meta name="description" content="UrBoard: plan dnia, który pokazuje jedno zadanie naraz. Pierścienie, notatki głosowe, przypomnienia i asystent. Na telefonie, komputerze i w Claude, zsynchronizowane.">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script>try{var m=localStorage.getItem('urboard.site.mode');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch(_){}
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('mo')</script>
+try{if(localStorage.getItem('urboard.site.motion')!=='off')document.documentElement.classList.add('mo')}catch(_){document.documentElement.classList.add('mo')}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -52,7 +52,7 @@ h1{font-size:clamp(46px,8.2vw,96px);line-height:.94;letter-spacing:-.05em;font-w
 .thead{display:flex;align-items:center;gap:14px;margin-bottom:14px}.thead b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.04em}
 .thead strong{display:block;font-size:17px;line-height:1.2}.thead small{color:var(--dim);font-size:14px}
 .slot{height:56px;margin-bottom:8px}
-.task{display:flex;align-items:center;gap:11px;width:100%;height:56px;padding:0 14px;border-radius:14px;background:var(--card2);text-align:left;font-weight:600;font-size:16.5px;transition:transform .2s,opacity .2s}
+.task{display:flex;align-items:center;gap:11px;width:100%;height:56px;padding:0 14px;border-radius:14px;background:var(--card2);text-align:left;font-weight:600;font-size:16.5px}
 .task small{margin-left:auto;color:var(--dim);font-weight:500;font-size:13.5px;white-space:nowrap}.task .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .15s}
 .chk{width:24px;height:24px;border-radius:50%;flex:none;border:2px solid var(--dim);display:grid;place-items:center;transition:background-color .15s,border-color .15s}
 .chk svg{width:14px;height:14px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
@@ -69,6 +69,10 @@ h1{font-size:clamp(46px,8.2vw,96px);line-height:.94;letter-spacing:-.05em;font-w
 .plan{display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:var(--dim)}.plan b{color:var(--tx)}
 .bar{display:block;height:6px;border-radius:99px;background:var(--card2);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--red);transform-origin:0 50%;transition:transform .3s}
 .hint{color:var(--dim);font-size:14px;margin-top:12px}
+.ib,.seg button,.more,.pill,.task{transition:transform .15s,background-color .15s,color .15s,opacity .2s}.ib:active,.seg button:active,.pill:active{transform:scale(.94)}.task:active{transform:scale(.985)}.more:active{opacity:.6}
+.arc.hit{animation:hit .3s cubic-bezier(.3,.7,.3,1)}@keyframes hit{45%{stroke-width:46}}
+.task .chk svg path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .2s .05s}.task.ok .chk svg path{stroke-dashoffset:0}
+.lnkb{color:var(--dim);font-size:14px;text-decoration:underline;text-underline-offset:3px;margin-left:10px;min-height:44px}.lnkb:hover{color:var(--tx)}
 /* ---------- a day with UrBoard: the line is the day, each stop is one feature running */
 .daysec{padding:clamp(40px,6vw,72px) 0 8px}
 h2{font-size:clamp(30px,4.6vw,52px);line-height:1;letter-spacing:-.04em;font-weight:800}
@@ -141,7 +145,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area
 @media (max-width:900px){.hgrid{grid-template-columns:1fr;gap:36px}.stage{padding-top:150px}.rings{width:330px;height:330px;right:-44px}.today{width:100%}
   .stop{grid-template-columns:1fr;padding-left:32px}.sync{--wd:8px;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr)}.also{padding-left:32px}.mock{max-width:470px}}
 @media (max-width:640px){.links{display:none}.hero .btn{padding:0 17px;font-size:15px}.lead{margin:18px 0 22px}.get>li{grid-template-columns:28px minmax(0,1fr)}.get .acts{grid-column:2;justify-content:flex-start;margin-top:8px}.thead b{font-size:40px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+html:not(.mo){scroll-behavior:auto}html:not(.mo) *,html:not(.mo) *::before,html:not(.mo) *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -239,10 +243,10 @@ footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area
 </div></section>
 </main>
 
-<footer><div class="wrap"><span data-pl="UrBoard. Twoje dane są w twoim własnym Supabase, nie na tej stronie." data-en="UrBoard. Your data lives in your own Supabase, not on this site.">UrBoard. Twoje dane są w twoim własnym Supabase, nie na tej stronie.</span></div></footer>
+<footer><div class="wrap"><span data-pl="UrBoard. Twoje dane są w twoim własnym Supabase, nie na tej stronie." data-en="UrBoard. Your data lives in your own Supabase, not on this site.">UrBoard. Twoje dane są w twoim własnym Supabase, nie na tej stronie.</span> <button class="lnkb" id="mot" type="button" aria-pressed="true">Animacje: włączone</button></div></footer>
 <script>
 (function(){'use strict';
-const D=document,$=s=>D.querySelector(s),root=D.documentElement,RM=matchMedia('(prefers-reduced-motion: reduce)');
+const D=document,$=s=>D.querySelector(s),root=D.documentElement,RM={get matches(){return !root.classList.contains('mo')}};
 const CHK='<i class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>',MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>';
 // language: Polish by default, English on request (remembered on this device)
 let L='pl';try{L=localStorage.getItem('urboard.site.lang')||(/^pl\b/i.test(navigator.language)?'pl':'en')}catch(_){}
@@ -263,7 +267,7 @@ function fill(){const t=TASKS[done];cur.hidden=!t;$('#fin').hidden=!!t;if(t){$('
 function paint(){const v=vals(),n=2+done;v.forEach((x,r)=>{$('#rg'+r).style.strokeDashoffset=100-Math.min(100,x/GOAL[r]*100);$('#s'+r).textContent=x});
   $('#cnt').textContent=tx([n+' z 8 zrobione dziś',n+' of 8 done today']);const p=Math.round(n/8*100);$('#sp').textContent=p+'%';$('#spb').style.transform='scaleX('+p/100+')'}
 function fold(b,o){b.setAttribute('aria-expanded',o);$('#'+b.getAttribute('aria-controls')).classList.toggle('open',o)}
-function complete(user){if(busy||done>=TASKS.length)return;if(user)touched=Date.now();busy=1;cur.classList.add('ok');done++;paint();pop($('#cnt'));
+function complete(user){if(busy||done>=TASKS.length)return;if(user)touched=Date.now();busy=1;cur.classList.add('ok');const rr=$('#rg'+TASKS[done][2]);done++;paint();pop($('#cnt'));rr.classList.remove('hit');rr.offsetWidth;rr.classList.add('hit');
   const sw=()=>{cur.classList.remove('ok','out');fill();cur.classList.add('in');cur.offsetWidth;cur.classList.remove('in');busy=0};
   if(RM.matches)return sw();setTimeout(()=>{cur.classList.add('out');setTimeout(sw,200)},280)}
 const pop=e=>{e.classList.remove('pop');e.offsetWidth;e.classList.add('pop')};
@@ -313,15 +317,18 @@ function play(k,on){const d=DEMOS[k],li=D.querySelector('[data-demo='+k+']');if(
 const seen=new Set(),io=new IntersectionObserver(es=>es.forEach(e=>{const k=e.target.dataset.demo||'hero';e.isIntersecting?seen.add(k):seen.delete(k);play(k,e.isIntersecting)}),{threshold:.45});
 [$('#demo'),...D.querySelectorAll('[data-demo]')].forEach(e=>io.observe(e));
 const again=()=>{for(const k in DEMOS){DEMOS[k].still();play(k,seen.has(k))}};
-D.addEventListener('visibilitychange',again);RM.addEventListener('change',()=>{root.classList.toggle('mo',!RM.matches);again()});
+D.addEventListener('visibilitychange',again);
+// animations: on unless you switch them off here (remembered on this device), the same rule as in the app
+const motLbl=()=>{$('#mot').textContent=tx(RM.matches?['Animacje: wyłączone','Animations: off']:['Animacje: włączone','Animations: on']);$('#mot').setAttribute('aria-pressed',!RM.matches)};
+$('#mot').onclick=()=>{const off=!RM.matches;root.classList.toggle('mo',!off);try{off?localStorage.setItem('urboard.site.motion','off'):localStorage.removeItem('urboard.site.motion')}catch(_){}motLbl();again()};
 
 // motion: the hero enters once, each stop rises into view once, and the day line fills as you scroll through the day
-if(!RM.matches){setTimeout(()=>$('#demo').classList.remove('boot'),1300);
+{setTimeout(()=>$('#demo').classList.remove('boot'),1300);
   const rv=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rv.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});D.querySelectorAll('.rv').forEach(e=>rv.observe(e));
   const day=$('.day');let tk=0;const line=()=>{tk=0;const r=day.getBoundingClientRect();day.style.setProperty('--dayp',Math.max(0,Math.min(1,(innerHeight*.55-r.top)/r.height)).toFixed(3))};
   addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(line)},{passive:true});addEventListener('resize',line);line()}
 const set=l=>{L=l;root.lang=l;D.querySelectorAll('[data-pl]').forEach(e=>{e.textContent=e.dataset[l]});$('#lang').textContent=l==='pl'?'EN':'PL';$('#mode').setAttribute('aria-label',tx(['Jasny / ciemny','Light / dark']));
-  try{localStorage.setItem('urboard.site.lang',l)}catch(_){}clock();fill();paint();again()};
+  try{localStorage.setItem('urboard.site.lang',l)}catch(_){}clock();fill();paint();motLbl();again()};
 $('#lang').onclick=()=>set(L==='pl'?'en':'pl');set(L);setInterval(clock,20000);
 })();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});

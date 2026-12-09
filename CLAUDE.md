@@ -39,9 +39,9 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - One idea: "one task at a time". The hero is a working copy of Today: tick the task, the three rings (the app icon) move, Now / Whole day switches. The rest is "a day with UrBoard": four stops (reminders, notes and recording, assistant, phone and PC sync), each a small mock-up that plays only while it is on screen.
 - Colours come from the icon: red leads; green and blue only mean rings 2 and 3. Black background in dark, `#f6f3f2` in light. The button in the top bar switches the theme.
 - Texts: static ones carry `data-pl` and `data-en` on a leaf element (no child tags). Mock-up texts are `[Polish, English]` pairs in the script (`tx()`).
-- Each mock-up is an entry in `DEMOS` with `run` (one loop) and `still` (its end state). Reduced motion shows `still` and plays nothing. Keep new motion to transform and opacity, 150–300 ms, no backdrop-filter.
+- Each mock-up is an entry in `DEMOS` with `run` (one loop) and `still` (its end state). With animations switched off it shows `still` and plays nothing. Keep new motion to transform and opacity, 150–300 ms, no backdrop-filter.
 - The mock-ups use the app's own words (Teraz, Cały dzień, Więcej na teraz, Szkice, "→ Zadania › Dalej"). When the app changes one, change it here too.
-- Motion: the hero enters once (`.e1`–`.e4`, rings sweep in), each stop rises into view once (`.rv`), and the red day line fills as you scroll (`--dayp`). All of it hangs on the `mo` class, which is set only when motion is allowed.
+- Motion: the hero enters once (`.e1`–`.e4`, rings sweep in), each stop rises into view once (`.rv`), the red day line fills as you scroll (`--dayp`), buttons press in, and the ring that moved thickens for a moment. All of it hangs on the `mo` class. Like the app, the page moves even when the system asks to cut animations (Frank's system does, and he wants motion); the “Animacje” switch in the footer turns it off (`urboard.site.motion`).
 - Tests: the "landing …" checks at the end of `tests/test_board.py`.
 - **Looking at it without publishing:** while Netlify is off, publish a copy as a private Claude page (the links to `app/` point at the live site in that copy) and send Frank screenshots. Preview so far: "UrBoard: podgląd strony startowej", slug `6814c15d-ea92-4a2c-8875-523e4a3e9719`, on the account that made it on 8 Dec 2026; republish that one instead of making another.
 
@@ -54,6 +54,8 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
   - The board keeps moving even when the system asks for reduced motion (Frank's choice); Settings › General › Motion turns it off (`data-still`).
 - Controls follow the theme. No white phone dropdowns: use the board's own menus and buttons.
 - Not generic, and not "AI slop": no glow on everything, no emoji icons, no animation just for show.
+- Skins and looks: colours live in `SKINS`, shapes in `[data-look=…]` CSS, ready pairs in `THEMES`. Case file (Noir) has drawn frames on the two main Today cards (double line, corner ornaments, a rule under the title), all drawn here as SVG. Cherry Night is the dark red-pink skin with the Pop look. No pictures or characters from other people's videos or games go into the repo; Frank can set his own picture or video as a background on his device (Settings › Media).
+- Don't put a transition on something that changes every frame (the music card's `--pp`): it never settles.
 - The UI is Polish when the language is Polish, but Claude's own names (Model, Effort, Low, Medium, High…) stay in English.
 - Always say plainly where something went and what happened (for example "→ Zadania › Dalej" with a Show button).
 
