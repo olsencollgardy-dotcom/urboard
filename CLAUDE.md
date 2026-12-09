@@ -78,6 +78,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - **Edge Functions:** `board-ai` (AI with Frank's own API key, if he adds one) and `board-wake` (wakes Claude, see above).
 - **Functions:** `board_push`, `board_snapshot`, `board_media_*`, `board_ping`, and `board_access` / `board_access_set`. The last two let owners manage who has access, from Settings → Sync → Who has access.
 - **Board collections** (in the artifact's database and synced as rows of `board_docs`): items, rhythms, plan, goals, habits, events, ideas, chat, skins, meta, trash, requests, notes, health (sleep log, meals, weekly menu), mail (important Gmail that Claude writes in with its Gmail connector: `subj`, `from`, `why`, `imp` 1–3, `at`, `url`, `done`).
+- **Problems on Frank's devices:** each app keeps its uncaught errors (last 25, repeats counted, with app, version `bv`, view and a short stack) in `meta/log-<device>`, synced. Read them before guessing what broke: `select id, data from public.board_docs where coll = 'meta' and id like 'log-%'`. Frank sees and clears them in Settings › More. The built boards in `site/` carry their version (`const BV=…`, stamped by `build.py`); `board.html` itself says 0.
 - **Who can read:** only logins listed in `board_members` can read anything (row-level security).
 - **Database changes** need the Supabase connector signed in to Frank's Supabase account.
 - **Email limits:** Supabase's built-in email only reaches people on Frank's Supabase team, and only about 2 an hour. No custom SMTP is set up yet.

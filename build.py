@@ -53,4 +53,7 @@ h = hashlib.sha256(plain.encode('utf-8')).hexdigest()[:16]
 try: old = json.load(open(D + 'version.json'))
 except Exception: old = {}
 json.dump({'v': old['v'] if old.get('h') == h else int(time.time()), 'h': h}, open(D + 'version.json', 'w'))
+V = json.load(open(D + 'version.json'))['v']
+for f in ('app/index.html', 'urboard.html'):  # the board knows which version it is (Settings › More), without changing the hash above
+    x = open(D + f, encoding='utf-8').read(); open(D + f, 'w', encoding='utf-8').write(x.replace('const BV=0/*build*/', 'const BV=%d/*build*/' % V, 1))
 print('built', open(D + 'version.json').read())

@@ -2047,6 +2047,18 @@ with sync_playwright() as p:
     ad.evaluate("""(async () => { const db = await window.claude.use('db'); await db.collection('chat').doc('cdup').set({title: 'z PC', at: '2026-12-08T18:00:00Z', upd: '2026-12-08T18:00:00Z', turns: [['dodaj zadanie testowe', '', 'wait'], ['dodaj zadanie testowe', '', 'wait'], ['a', '', 'wait']]}) })()"""); ad.wait_for_timeout(3500)
     dt = ad.evaluate("(window.__cols.chat.get('cdup') || {}).turns") or []
     check('v47 relay: a repeated question is answered once, a one-letter one is skipped (no double changes, no wasted asks)', len(dt) == 3 and dt[0][1] == 'Dodane' and 'Same question as above' in dt[1][1] and 'Too short' in dt[2][1] and all(len(x) == 2 for x in dt), str(dt))
+    # problems on Frank's devices: an uncaught error is kept, repeats counted, synced as meta/log-<device>, listed in Settings › More
+    el = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#today'); el.wait_for_timeout(300)
+    for _ in range(3): el.evaluate("setTimeout(() => { throw new Error('test: something broke') }, 0)"); el.wait_for_timeout(50)
+    el.evaluate("setTimeout(() => { Promise.reject(new Error('test: a promise failed')) }, 0)"); el.wait_for_timeout(5600)
+    lg = [v for k, v in el.evaluate("[...window.__cols.meta]") if k.startswith('log-')]
+    er = (lg[0].get('errs') if lg else []) or []
+    check('v48 error log: errors are saved for Claude to read (which app, repeats counted)', len(lg) == 1 and lg[0].get('app') == 'claude' and any(x['msg'] == 'test: something broke' and x['n'] == 3 for x in er) and any('a promise failed' in x['msg'] for x in er), str(lg)[:300])
+    el.evaluate("openSettings()"); el.wait_for_timeout(200); el.evaluate(_SHOW, '#setD [data-stab="more"]'); el.click('#setD [data-stab="more"]'); el.wait_for_timeout(200)
+    mt = el.inner_text('#setD [data-pane="more"]')
+    check('v48 error log: Settings › More lists the problems and which version runs', 'Problems on your devices' in mt and 'Version' in mt and el.locator('#setD .elg').count() == 1)
+    el.click('#setD .elg summary'); el.wait_for_timeout(100); el.click('#setD [data-elogclr]'); el.wait_for_timeout(400)
+    check('v48 error log: Clear empties it', el.locator('#setD .elg').count() == 0 and 'No problems recorded' in el.inner_text('#setD [data-pane="more"]') and not [k for k, v in el.evaluate("[...window.__cols.meta]") if k.startswith('log-')])
     # Claude accounts: each board open in Claude says where it is; one account → a card in Profile, more → a tab of their own
     ca = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, "window.__clRef = 'https://claude.ai/artifact/AbC123xyz'", url=PAGE + '#today'); ca.wait_for_timeout(4200)
     me = ca.evaluate("(window.__cols.meta.get('cl-AbC123xyz') || null)")
