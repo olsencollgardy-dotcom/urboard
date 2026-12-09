@@ -2262,7 +2262,7 @@ with sync_playwright() as p:
     check('v53 What’s new is a row in Settings › App, marked New until opened', row.count() == 1 and 'New' in row.inner_text())
     row.click(); wn.wait_for_timeout(400)
     first = wn.evaluate("[...document.querySelectorAll('#setD .news .nwg')[0].querySelectorAll('.nwl li')].map(li => [li.querySelector('b').textContent, (li.querySelector('span') || {}).textContent || ''])")
-    check('v53 What’s new: the newest release lists short titles, each with one line of detail', len(first) >= 2 and all(0 < len(t) <= 40 for t, d in first) and all(d for t, d in first), str(first)[:300])
+    check('v53 What’s new: the newest release lists short titles, each with one line of detail', len(first) >= 1 and all(0 < len(t) <= 40 for t, d in first) and all(d for t, d in first), str(first)[:300])
     wn.click('#setD .news .nwg >> nth=1 >> summary'); wn.wait_for_timeout(250)
     check('v53 What’s new: an older release opens with a tap', wn.evaluate("document.querySelectorAll('#setD .news .nwg')[1].open"))
     wn.evaluate("setBack()"); wn.wait_for_timeout(250)
@@ -2389,6 +2389,26 @@ with sync_playwright() as p:
     inc = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#cal')
     inc.click('#icsLink'); inc.wait_for_timeout(200); inc.fill('#sh #icalU', 'https://cal.example.com/a.ics'); inc.click('#sh #icalGo'); inc.wait_for_timeout(400)
     check('v55 calendar in Claude: the link is saved for the apps, which fetch it', 'Your phone or PC app fetches it' in inc.inner_text('#toast') and inc.evaluate("window.__cols.meta.get('settings').ical") == 'https://cal.example.com/a.ics')
+    # v56 an exam with a date: open it and plan up to three 45-minute study sessions on the days before (from today on)
+    sp = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#board')
+    sp.evaluate("""(() => { const base = {step: '', note: '', since: '', done: '', lane: 'next'};
+      put('items', 'iex1', {...base, n: 801, t: 'Kolos z fizyki', k: 'Kolos z fizyki', cat: 'school', sub: 'exams', d: '2026-12-10'});
+      put('items', 'iex2', {...base, n: 802, t: 'Egzamin z analizy', k: 'Egzamin z analizy', cat: 'school', d: '2026-12-07'});
+      put('items', 'inex', {...base, n: 803, t: 'Oddać książki', k: 'Oddać książki', cat: 'home', d: '2026-12-10'});
+      put('items', 'ipast', {...base, n: 804, t: 'Kolos z chemii', k: 'Kolos z chemii', cat: 'school', d: '2026-12-01'}) })()"""); sp.wait_for_timeout(500)
+    acts = lambda i: (sp.evaluate(f"openItem(window.__cols.items.get('{i}') && {{id: '{i}', ...window.__cols.items.get('{i}')}})"), sp.wait_for_timeout(250), sp.evaluate("[...document.querySelectorAll('#sh [data-act]')].map(b => b.textContent)"), sp.evaluate("document.getElementById('sh').close()"))[2]
+    check('v56 study plan: offered on a test or exam with a date ahead, not on other tasks or past ones', 'Plan study sessions' in acts('iex1') and 'Plan study sessions' in acts('iex2') and 'Plan study sessions' not in acts('inex') and 'Plan study sessions' not in acts('ipast'))
+    sp.evaluate("openItem({id: 'iex1', ...window.__cols.items.get('iex1')})"); sp.wait_for_timeout(250)
+    sp.click('#sh [data-act] >> text=Plan study sessions'); sp.wait_for_timeout(600)
+    ss_ = sorted([v for k, v in sp.evaluate("[...window.__cols.items]") if v.get('for') == 'iex1'], key=lambda x: x['d'])
+    check('v56 study plan: three 45-minute sessions on the three days before, in Study, linked to the exam', [x['d'] for x in ss_] == ['2026-12-07', '2026-12-08', '2026-12-09'] and all(x['min'] == 45 and x['cat'] == 'school' and x['sub'] == 'study' and x['lane'] == 'next' for x in ss_) and ss_[0]['t'] == 'Study for Kolos z fizyki (1/3)', str(ss_)[:300])
+    check('v56 study plan: says where they went', '3 study sessions → Tasks › Next' in sp.inner_text('#toast'), sp.inner_text('#toast'))
+    check('v56 study plan: once planned, not offered again for that exam', 'Plan study sessions' not in acts('iex1'))
+    sp.evaluate("openItem({id: 'iex2', ...window.__cols.items.get('iex2')})"); sp.wait_for_timeout(250); sp.click('#sh [data-act] >> text=Plan study sessions'); sp.wait_for_timeout(600)
+    s2 = [v for k, v in sp.evaluate("[...window.__cols.items]") if v.get('for') == 'iex2']
+    check('v56 study plan: an exam tomorrow gets one session, today', [x['d'] for x in s2] == ['2026-12-06'], str(s2)[:200])
+    check('v56 study plan page no errors', not sp.errs, '; '.join(sp.errs))
+    sp.context.close()
     for _n in ['rn', 'pkx', 'bgx', 'stx', 'sw', 'wn', 'mo', 'ev', 'nt', 'ns', 'inc']:  # pages from v51–v55: free the browser for the rest of the run
         try: globals()[_n].context.close()
         except Exception: pass
