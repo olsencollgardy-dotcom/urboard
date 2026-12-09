@@ -1905,6 +1905,8 @@ with sync_playwright() as p:
       nativeCallback: () => 'x',
       nativePromise: (p, m, o) => { if (p !== 'LocalNotifications') return Promise.resolve({}); if (m === 'requestPermissions') { window.__ln.perm++; return Promise.resolve({display: 'granted'}) }
         if (m === 'getPending') return Promise.resolve({notifications: window.__ln.sched.length ? window.__ln.sched[window.__ln.sched.length - 1].map(n => ({id: n.id})) : []});
+        if (m === 'checkExactNotificationSetting') return Promise.resolve({exact_alarm: window.__exact || 'denied'});
+        if (m === 'changeExactNotificationSetting') { window.__exactAsked = (window.__exactAsked || 0) + 1; window.__exact = 'granted'; return Promise.resolve({exact_alarm: 'granted'}) }
         if (m === 'createChannel') { window.__ln.chan = (window.__ln.chan || 0) + 1; window.__ln.chanImp = o.importance; return Promise.resolve({}) }
         if (m === 'cancel') { window.__ln.cancel.push(o.notifications.length); return Promise.resolve({}) } if (m === 'schedule') { window.__ln.sched.push(o.notifications); return Promise.resolve({}) } return Promise.resolve({}) } }"""
     rm = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, FAKELN, 'window.__noShift = 1'); rm.clock.install(time='2026-12-06T07:00:00'); rm.reload(); rm.wait_for_timeout(600)
@@ -1934,6 +1936,9 @@ with sync_playwright() as p:
     L5 = rm.evaluate('window.__ln.sched')[-1]
     check('v42 reminders pop up: they go through their own high-importance channel', all(n.get('channelId') == 'urboard-pop' for n in L5) and rm.evaluate("window.__ln.chan") >= 1 and rm.evaluate("window.__ln.chanImp") >= 4)
     check('v42 reminders: each everyday option says what it does (morning summary explained)', 'One notification with your day' in rm.inner_text('#setD [data-pane="rem"]') and rm.locator('#setD .remg').count() == 2 and 'Study and work' in rm.inner_text('#setD [data-pane="rem"]'))
+    check('v50 reminders: when exact times are off on the phone, it says so with a button to allow them', rm.is_visible('#setD .remex #remExact'))
+    rm.click('#setD #remExact'); rm.wait_for_timeout(100); rm.clock.run_for(2000); rm.wait_for_timeout(300)
+    check('v50 reminders: after allowing exact times the warning goes', rm.locator('#setD .remex').count() == 0 and rm.evaluate('window.__exactAsked') == 1)
     check('v41 reminders page no errors', not rm.errs, '; '.join(rm.errs))
     check('v41 Android app: has the reminders plugin', '@capacitor/local-notifications' in open(_T + '/../native/android/package.json', encoding='utf-8').read())
     # notes: a cleaner box, search, files from the device sorted into boxes and opened from their note
@@ -2176,22 +2181,25 @@ with sync_playwright() as p:
     check('v39 Back: from another tab, Back returns to Today; the start page adds no extra step', hb2.is_visible('#v-today') and L0 == 2, str(L0))
     check('v37 apps: Android and Windows look for a newer board on GitHub as well as the website', 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in LD and 'raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/' in MJ and 'urboard.netlify.app' in LD)
     # the Android app start: opens at once when the board checked for versions recently, else checks first; never stuck
-    import tempfile as _tf, os as _os2
-    _ld = _tf.mkdtemp(); open(_ld + '/index.html', 'w', encoding='utf-8').write(LD.replace('__V__', '1000')); open(_ld + '/board.html', 'w').write('<html><body>BUILTIN</body></html>')
+    # (served from a normal https address, like the app's own https://localhost)
     _hits = []
     def _route(r):
         _hits.append(r.request.url)
         if 'version.json' in r.request.url: return r.fulfill(status=200, content_type='application/json', body='{"v": 1010}')
         return r.fulfill(status=200, content_type='text/html', body='<html><body>NEWBOARD ' + 'x' * 110000 + '</body></html>')
-    lc = b.new_context(); lc.route('https://raw.githubusercontent.com/**', _route); lc.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
-    lp1 = lc.new_page(); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(800)
+    def _app(r):
+        u = r.request.url
+        if u.endswith('/board.html'): return r.fulfill(status=200, content_type='text/html', body='<html><body>BUILTIN</body></html>')
+        return r.fulfill(status=200, content_type='text/html', body=LD.replace('__V__', '1000'))
+    lc = b.new_context(); lc.route('https://app.test/**', _app); lc.route('https://raw.githubusercontent.com/**', _route); lc.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
+    lp1 = lc.new_page(); lp1.goto('https://app.test/index.html'); lp1.wait_for_timeout(800)
     check('v50 app start: first start checks, downloads the newer board and opens it', 'NEWBOARD' in lp1.content() and any('version.json' in u for u in _hits))
-    _hits.clear(); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(500)
+    lp1.wait_for_timeout(300); _hits.clear(); lp1.goto('https://app.test/index.html'); lp1.wait_for_timeout(500)
     check('v50 app start: right after a check it opens at once, without waiting for the network', 'NEWBOARD' in lp1.content() and not _hits, str(_hits))
     lp1.evaluate("localStorage.setItem('urboard.app.chk', String(Date.now() - 7 * 3600e3))"); lc.unroute('https://raw.githubusercontent.com/**'); lc.route('https://raw.githubusercontent.com/**', lambda r: r.abort())
-    lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(800)
+    lp1.goto('https://app.test/index.html'); lp1.wait_for_timeout(800)
     check('v50 app start: offline after a long time, it still opens the kept board', 'NEWBOARD' in lp1.content())
-    lp1.evaluate("localStorage.removeItem('urboard.app'); localStorage.setItem('urboard.app.chk', String(Date.now()))"); lp1.goto('file://' + _ld + '/index.html'); lp1.wait_for_timeout(500)
+    lp1.evaluate("localStorage.removeItem('urboard.app'); localStorage.setItem('urboard.app.chk', String(Date.now()))"); lp1.goto('https://app.test/index.html'); lp1.wait_for_timeout(500)
     check('v50 app start: nothing kept → the board that came with the app', 'BUILTIN' in lp1.content())
     lc.close()
     # ---- polish (v48): one-row header beside the Claude panel, one-line title and hint, Polish leftovers
