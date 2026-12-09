@@ -12,6 +12,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 2. **Test** with `python3 tests/test_board.py`.
    - It runs Playwright with Chromium, takes about 11 minutes and does about 700 checks (give it a 20-minute timeout, or run it in the background).
    - Add a check for anything new.
+   - **While working:** `python3 tests/quick.py` runs only the newer part (from "# ---- v36: phone bar" on), about a third of the time; `python3 tests/quick.py "# ---- polish (v48)"` starts from the first line with that text (pick a line that starts a section, since later checks use pages made earlier in their section). Ship only after the full run passes.
    - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out".
    - On a slow or busy machine, checks that measure something right after it opens can fail too. Run the tests with nothing else running.
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
