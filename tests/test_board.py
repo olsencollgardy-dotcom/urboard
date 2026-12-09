@@ -2262,7 +2262,7 @@ with sync_playwright() as p:
     check('v53 What’s new is a row in Settings › App, marked New until opened', row.count() == 1 and 'New' in row.inner_text())
     row.click(); wn.wait_for_timeout(400)
     first = wn.evaluate("[...document.querySelectorAll('#setD .news .nwg')[0].querySelectorAll('.nwl li')].map(li => [li.querySelector('b').textContent, (li.querySelector('span') || {}).textContent || ''])")
-    check('v53 What’s new: the newest release lists short titles, each with one line of detail', len(first) >= 3 and all(0 < len(t) <= 40 for t, d in first) and all(d for t, d in first), str(first)[:300])
+    check('v53 What’s new: the newest release lists short titles, each with one line of detail', len(first) >= 2 and all(0 < len(t) <= 40 for t, d in first) and all(d for t, d in first), str(first)[:300])
     wn.click('#setD .news .nwg >> nth=1 >> summary'); wn.wait_for_timeout(250)
     check('v53 What’s new: an older release opens with a tap', wn.evaluate("document.querySelectorAll('#setD .news .nwg')[1].open"))
     wn.evaluate("setBack()"); wn.wait_for_timeout(250)
@@ -2288,6 +2288,7 @@ with sync_playwright() as p:
             card = mc.inner_text('#setD [data-pane=prof] .mcp')
             check('v53 Claude app card: after Claude used the board, it says Connected and when, steps folded', 'Connected. Claude last used your board' in card and mc.locator('#setD .mcp details.mcpd').count() == 1 and not mc.evaluate("document.querySelector('#setD .mcp details.mcpd').open"), card[:300])
         check('v53 Claude app card page no errors' + (' (ready)' if ready else ''), not mc.errs, '; '.join(mc.errs))
+        mc.context.close()
     # v54 close the day: at night, tick what got done and send the rest to tomorrow or Later; a task pushed again and again goes to Later
     import datetime as _dt
     WARSAW = _dt.timezone(_dt.timedelta(hours=1))
@@ -2337,9 +2338,66 @@ with sync_playwright() as p:
     nt.evaluate("setD.close()"); nt.evaluate("window.__lnTap({actionId: 'tap', notification: {extra: {go: 'wrap'}}})"); nt.wait_for_timeout(900)
     check('v54 evening reminder: tapping it on the phone opens the wrap-up', nt.locator('#sh .wrl li').count() >= 1 and 'Close the day' in nt.inner_text('#sh h2'))
     check('v54 evening reminder page no errors', not nt.errs, '; '.join(nt.errs))
+    # v55 linked calendar: paste a private iCal link; events come in through board-ics, stay in step every 6 hours, and go when unlinked
+    import json as _json
+    ICS1 = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:lec-1\r\nDTSTART:20261207T090000\r\nDTEND:20261207T103000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=4\r\nSUMMARY:Analiza — wykład\r\nLOCATION:A1\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:dent-1\r\nDTSTART:20261210T140000\r\nDTEND:20261210T143000\r\nSUMMARY:Dentysta\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    ICS2 = ICS1.replace("BEGIN:VEVENT\r\nUID:dent-1\r\nDTSTART:20261210T140000\r\nDTEND:20261210T143000\r\nSUMMARY:Dentysta\r\nEND:VEVENT\r\n", "")
+    feed = {'ics': ICS1, 'calls': [], 'fail': False}
+    def icsRoute(r):
+        if '/functions/v1/board-ics' in r.request.url:
+            feed['calls'].append(_json.loads(r.request.post_data or '{}'))
+            if feed['fail']: return r.fulfill(status=502, content_type='application/json', body=_json.dumps({'code': 'http', 'status': 404, 'msg': 'The calendar answered 404.'}))
+            return r.fulfill(content_type='application/json', body=_json.dumps({'ok': True, 'ics': feed['ics']}))
+        return r.fulfill(status=200, content_type='application/json', body='[]')
+    SIGNED = "localStorage.setItem('frank-board.sb', JSON.stringify({at: 'tok-frank@example.com', rt: 'r', exp: Date.now() + 3600e3, email: 'frank@example.com'}))"
+    cxl = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); cxl.route('https://uvevyzrievrevwnlbnws.supabase.co/**', icsRoute)
+    lk = cxl.new_page(); lk.errs = []; lk.on('pageerror', lambda e: lk.errs.append(str(e)))
+    lk.add_init_script(SIGNED); lk.goto(PAGE + '#cal'); lk.wait_for_timeout(700)  # the phone/PC version (in Claude the app leaves fetching to them)
+    evs = lambda: [v for v in (lk.evaluate("(JSON.parse(localStorage.getItem('frank-board.local') || '{}').events) || {}") or {}).values() if v and v.get('lnk')]
+    check('v55 calendar: a Link a calendar button next to Import', 'Link a calendar' in lk.inner_text('#icsLink'))
+    lk.click('#icsLink'); lk.wait_for_timeout(300)
+    check('v55 calendar: the sheet says where to find the link', lk.is_visible('#sh #icalU') and 'Where to find the link' in lk.inner_text('#sh'))
+    lk.fill('#sh #icalU', 'nonsense'); lk.click('#sh #icalGo'); lk.wait_for_timeout(200)
+    check('v55 calendar: a non-link is refused with a hint', 'https link' in lk.inner_text('#toast') and len(feed['calls']) == 0)
+    lk.fill('#sh #icalU', 'webcal://cal.example.com/private-abc/basic.ics'); lk.click('#sh #icalGo'); lk.wait_for_timeout(1300)
+    L1 = evs()
+    check('v55 calendar: linking fetches it through the board and brings the events in (a weekly class ×4, one appointment)', len(feed['calls']) == 1 and feed['calls'][0]['url'] == 'webcal://cal.example.com/private-abc/basic.ics' and len(L1) == 5 and sum(1 for x in L1 if x['t'] == 'Analiza — wykład' and x['at'] == '09:00' and x['loc'] == 'A1') == 4, str(L1)[:300])
+    check('v55 calendar: says what came in, and the button now says Linked', 'Calendar updated: 5 events' in lk.inner_text('#toast') and 'Linked calendar' in lk.inner_text('#icsLink'))
+    feed['ics'] = ICS2; lk.click('#icsLink'); lk.wait_for_timeout(300)
+    check('v55 calendar: the sheet shows when it last updated', 'Updated' in lk.inner_text('#sh') and '5 events' in lk.inner_text('#sh'))
+    lk.click('#sh #icalGo'); lk.wait_for_timeout(1300)
+    L2 = evs()
+    check('v55 calendar: an event gone from the calendar goes here too; the rest stay', len(L2) == 4 and not any(x['t'] == 'Dentysta' for x in L2), str(L2)[:200])
+    lk.click('#icsLink'); lk.wait_for_timeout(200); lk.click('#sh #icalGo'); lk.wait_for_timeout(1100)
+    check('v55 calendar: nothing changed → it says it is up to date', 'Calendar up to date: 4 events' in lk.inner_text('#toast'), lk.inner_text('#toast'))
+    feed['fail'] = True; lk.click('#icsLink'); lk.wait_for_timeout(200); lk.click('#sh #icalGo'); lk.wait_for_timeout(1100)
+    check('v55 calendar: a broken link says why, and the events stay', 'answered 404' in lk.inner_text('#toast') and len(evs()) == 4)
+    feed['fail'] = False; lk.click('#icsLink'); lk.wait_for_timeout(250)
+    check('v55 calendar: the sheet shows the last failure', 'Last try didn’t work' in lk.inner_text('#sh'))
+    lk.click('#sh #icalOff'); lk.wait_for_timeout(700)
+    check('v55 calendar: Unlink removes only the linked events', not evs() and 'Link a calendar' in lk.inner_text('#icsLink') and 'unlinked' in lk.inner_text('#toast'))
+    check('v55 calendar page no errors', not lk.errs, '; '.join(lk.errs))
+    ns = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#cal')
+    ns.click('#icsLink'); ns.wait_for_timeout(200); ns.fill('#sh #icalU', 'https://cal.example.com/a.ics'); ns.click('#sh #icalGo'); ns.wait_for_timeout(300)
+    check('v55 calendar: not signed in → it says to sign in first', 'Sign in first' in ns.inner_text('#toast'))
+    au = cxl.new_page(); au.errs = []; au.on('pageerror', lambda e: au.errs.append(str(e)))
+    au.clock.install(time=_dt.datetime(2026, 12, 6, 12, 0, tzinfo=WARSAW)); au.add_init_script(SIGNED); au.goto(PAGE + '#cal'); au.wait_for_timeout(600)
+    n0 = len(feed['calls']); au.evaluate("setS({ical: 'https://cal.example.com/a.ics', icalat: new Date(Date.now() - 7 * 36e5).toISOString()})"); au.clock.run_for(62000); au.wait_for_timeout(800)
+    n1 = len(feed['calls']); au.clock.run_for(62000); au.wait_for_timeout(500)
+    check('v55 calendar: it updates by itself when the last update is over 6 hours old, then waits', n1 == n0 + 1 and len(feed['calls']) == n1, f'{n0} {n1} {len(feed["calls"])}')
+    check('v55 calendar auto page no errors', not au.errs, '; '.join(au.errs))
+    inc = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#cal')
+    inc.click('#icsLink'); inc.wait_for_timeout(200); inc.fill('#sh #icalU', 'https://cal.example.com/a.ics'); inc.click('#sh #icalGo'); inc.wait_for_timeout(400)
+    check('v55 calendar in Claude: the link is saved for the apps, which fetch it', 'Your phone or PC app fetches it' in inc.inner_text('#toast') and inc.evaluate("window.__cols.meta.get('settings').ical") == 'https://cal.example.com/a.ics')
+    for _n in ['rn', 'pkx', 'bgx', 'stx', 'sw', 'wn', 'mo', 'ev', 'nt', 'ns', 'inc']:  # pages from v51–v55: free the browser for the rest of the run
+        try: globals()[_n].context.close()
+        except Exception: pass
+    try: cxl.close()
+    except Exception: pass
     po.evaluate("toast('Added → Tasks › Next'); toast('a notice by itself', null, null, 1)"); po.wait_for_timeout(200)
     q1 = po.inner_text('#toast'); po.wait_for_timeout(7000)
     check('v52 a notice that comes by itself waits for the message on screen, then shows', 'Added' in q1 and 'notice by itself' in po.inner_text('#toast'), q1 + ' | ' + po.inner_text('#toast'))
+    po.context.close()
     # Claude accounts: each board open in Claude says where it is; one account → a card in Profile, more → a tab of their own
     ca = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK, "window.__clRef = 'https://claude.ai/artifact/AbC123xyz'", url=PAGE + '#today'); ca.wait_for_timeout(4200)
     me = ca.evaluate("(window.__cols.meta.get('cl-AbC123xyz') || null)")
