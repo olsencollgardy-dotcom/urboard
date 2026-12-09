@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       to:
-        description: "Version to go back to: a tag such as before-2026-12-09, or a commit"
+        description: "Version to go back to: a saved version such as before-2026-12-09 (a branch), or a commit"
         required: true
         default: before-2026-12-09
 permissions:
@@ -26,9 +26,10 @@ jobs:
           TO: ${{ inputs.to }}
         run: |
           [[ "$TO" =~ ^[A-Za-z0-9._/-]{4,80}$ ]] || { echo "Not a version name: $TO"; exit 1; }
-          git rev-parse --verify --quiet "$TO^{commit}" >/dev/null || { echo "No such version: $TO"; exit 1; }
+          REF="$TO"; git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || REF="origin/$TO"
+          git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || { echo "No such version: $TO"; exit 1; }
           pip install --quiet pillow
-          git checkout "$TO" -- board.html landing.html
+          git checkout "$REF" -- board.html landing.html
           python3 build.py
           git config user.name "UrBoard roll back"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

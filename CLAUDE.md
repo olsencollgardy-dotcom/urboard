@@ -36,8 +36,8 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Going back to an earlier version
 
-- Before a big change, tag the current state: `git tag -a before-YYYY-MM-DD -m "…"` and push the tag (`git push origin <tag>`). Tags so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026).
-- **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the tag (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
+- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026).
+- **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the saved version's name (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
 - A Claude copy of the board (an artifact) doesn't roll back by itself: republish it from `board.html` after the roll back.
 - Data is never rolled back by this. For data there is the daily history (`board_snaps`, Settings › History).
 
