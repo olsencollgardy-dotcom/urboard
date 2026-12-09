@@ -1,9 +1,8 @@
-# PUBLISHING IS OFF (Frank, 8 Dec 2026): the free plan was down to 42 credits, and at 0 Netlify pauses the whole site until the next cycle.
-# Every push is skipped, so nothing costs credits. To publish again, only when Frank says so, change the ignore line to:
-#   ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1; git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
+# Publishing builds only a push to `live`, or a commit that says [site]; every other push is skipped and costs nothing.
+# Frank turned publishing back on for one publish on 9 Dec 2026. Publish only when he asks (15 of the 300 free credits each).
 [build]
   publish = "site"
-  ignore = "exit 0"
+  ignore = "[ \"$BRANCH\" = \"live\" ] && exit 1; git log -1 --pretty=%B | grep -qF '[site]' && exit 1 || exit 0"
 
 [[headers]]
   for = "/version.json"
