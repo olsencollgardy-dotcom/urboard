@@ -1,0 +1,37 @@
+name: Roll back the board
+# One tap from GitHub (Actions → "Roll back the board" → Run workflow) puts an earlier board back.
+# It takes board.html and landing.html from the version you name, rebuilds site/ with a NEW version number
+# (so the Android and Windows apps take it as the newest), and pushes to main. Nothing is published to the website.
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: "Version to go back to: a tag such as before-2026-12-09, or a commit"
+        required: true
+        default: before-2026-12-09
+permissions:
+  contents: write
+concurrency:
+  group: rollback
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Put the board back
+        env:
+          TO: ${{ inputs.to }}
+        run: |
+          [[ "$TO" =~ ^[A-Za-z0-9._/-]{4,80}$ ]] || { echo "Not a version name: $TO"; exit 1; }
+          git rev-parse --verify --quiet "$TO^{commit}" >/dev/null || { echo "No such version: $TO"; exit 1; }
+          pip install --quiet pillow
+          git checkout "$TO" -- board.html landing.html
+          python3 build.py
+          git config user.name "UrBoard roll back"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add board.html landing.html site/
+          git commit -m "Roll back the board to $TO" || { echo "Already at that version"; exit 0; }
+          git push origin HEAD:main
