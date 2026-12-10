@@ -2,5 +2,13 @@
   "appId": "app.urboard",
   "appName": "UrBoard",
   "webDir": "www",
-  "server": { "androidScheme": "https" }
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_urboard",
+      "iconColor": "#FF375F"
+    }
+  }
 }

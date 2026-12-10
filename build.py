@@ -44,6 +44,8 @@ def winicon(S):
     out = Image.new('RGBA', (S4, S4), (0, 0, 0, 0)); out.paste(base, (0, 0), m); return out.resize((S, S), Image.LANCZOS)
 W = winicon(1024); W.resize((512, 512), Image.LANCZOS).save(D + 'icon-win.png')
 W.save(D + 'icon-win.ico', sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)])
+# Mac: the same rounded square inside the usual Dock margin (824 of 1024), so it sits the size of other Mac icons
+M = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); M.paste(W.resize((824, 824), Image.LANCZOS), (100, 100)); M.save(D + 'icon-mac.png')
 A = os.path.join(HERE, 'native', 'android', 'assets') + '/'  # the Android app's icon (adaptive: rings in the middle, plain background)
 if os.path.isdir(A):
     rings(1024).save(A + 'icon-only.png'); rings(1024, bg=(0, 0, 0, 0), k=.72).save(A + 'icon-foreground.png'); Image.new('RGBA', (1024, 1024), (11, 11, 15, 255)).save(A + 'icon-background.png')

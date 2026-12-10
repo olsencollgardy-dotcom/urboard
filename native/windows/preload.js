@@ -43,4 +43,5 @@ const desktop = {
   },
 };
 
-contextBridge.exposeInMainWorld('claude', { use: async name => (name === 'desktop' ? desktop : null) });
+// the PC extras run PowerShell, so they're offered on Windows only; on a Mac the board runs like the website, in its own window
+contextBridge.exposeInMainWorld('claude', { use: async name => (name === 'desktop' && process.platform === 'win32' ? desktop : null) });

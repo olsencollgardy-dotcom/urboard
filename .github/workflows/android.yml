@@ -26,6 +26,7 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           npx @capacitor/assets generate --android || echo "icons: kept the default ones"
+          cp -r res/. android/app/src/main/res/
           npx cap sync android
       - name: Same signing key every build, so a new APK installs over the old one
         run: mkdir -p ~/.android && cp native/android/debug.keystore ~/.android/debug.keystore

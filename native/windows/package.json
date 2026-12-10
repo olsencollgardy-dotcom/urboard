@@ -1,8 +1,8 @@
 {
   "name": "urboard",
   "productName": "UrBoard",
-  "version": "1.0.1",
-  "description": "UrBoard for Windows: the board in its own window, no browser",
+  "version": "1.0.2",
+  "description": "UrBoard for Windows and Mac: the board in its own window, no browser",
   "author": "Frank",
   "private": true,
   "main": "main.js",
@@ -26,7 +26,13 @@
         "nsis",
         "portable"
       ],
-      "icon": "www/icon.ico"
+      "icon": "www/icon.ico",
+      "extraFiles": [
+        {
+          "from": "UrBoard.VisualElementsManifest.xml",
+          "to": "UrBoard.VisualElementsManifest.xml"
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -36,11 +42,23 @@
     "portable": {
       "artifactName": "UrBoard-portable.exe"
     },
-    "extraFiles": [
-      {
-        "from": "UrBoard.VisualElementsManifest.xml",
-        "to": "UrBoard.VisualElementsManifest.xml"
-      }
-    ]
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "www/icon-mac.png",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "UrBoard-mac.dmg"
+    }
   }
 }

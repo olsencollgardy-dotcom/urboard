@@ -1,0 +1,33 @@
+name: Mac app (.dmg)
+on:
+  push:
+    branches: [main]
+    paths: ['site/urboard.html', 'site/icon-mac.png', 'native/windows/**', '.github/workflows/mac.yml']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: mac
+  cancel-in-progress: true
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the Mac app (one app for Apple Silicon and Intel, ad-hoc signed)
+        working-directory: native/windows
+        run: |
+          mkdir -p www && cp ../../site/urboard.html www/board.html && cp ../../site/icon-win.png www/icon.png && cp ../../site/icon-mac.png www/icon-mac.png && cp ../../site/version.json www/version.json
+          npm install --no-audit --no-fund
+          npx electron-builder --mac --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: UrBoard-mac, path: native/windows/dist/*.dmg }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: macos-latest
+          name: UrBoard for Mac (latest)
+          body: "Built from ${{ github.sha }}. Open UrBoard-mac.dmg and drag UrBoard to Applications. Apple hasn't checked it (that needs a paid developer account), so the first time macOS stops it: System Settings → Privacy & Security → Open Anyway. After that it opens normally and updates its board by itself."
+          files: native/windows/dist/UrBoard-mac.dmg
+          make_latest: false
