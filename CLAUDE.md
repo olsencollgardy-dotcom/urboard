@@ -20,6 +20,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - **Pushing to `main`** publishes nothing and costs nothing. Use it for work in progress, tests and docs.
    - **Publish only when Frank asks.** It was off from 8 Dec 2026 (credits were nearly gone, and at 0 Netlify takes the whole site offline until the cycle resets on 6 Jan); Frank asked for one publish on 9 Dec 2026, so `netlify.toml` builds `live` and `[site]` commits again. Every other push to `main` is still skipped. Before each publish, remind him what it costs.
    - **To publish (only when Frank turns it back on):** put `[site]` in the commit message, push to `main`, then run `git push origin main:live`. Netlify builds a push only when it is on `live` or says `[site]` (see `netlify.toml`), so this works whichever branch Netlify uses for production. Each publish costs 15 of the 300 free credits a month, so publish once per finished change, not after every small fix.
+   - **Windows Start tile:** `native/windows/UrBoard.VisualElementsManifest.xml` (shipped next to `UrBoard.exe` through `extraFiles`) gives the pinned tile the dark `#383838` plate other apps have; without it Windows picks a colour from the icon (a light gray). Windows reads it only when the Start menu shortcut changes, so `main.js` touches `UrBoard.lnk` once (`tile.v` in userData). An already pinned tile may need unpin and pin again.
    - **The Android and Windows apps** load the newest board each time they start, from GitHub (`site/` on `main`) or the website, whichever is newer. So a push to `main` reaches them for free, while publishing is off. People only need to install a new APK or .exe when something in `native/` changes. GitHub Actions builds both apps and puts them on the `android-latest` and `windows-latest` releases.
    - **How the Android app picks a board (since 9 Dec 2026):** while the board runs in the app, `preUpdate()` checks GitHub and the website every 30 min, downloads a newer `urboard.html` into `localStorage['urboard.app']` and offers Restart; it notes each check in `urboard.app.chk`. `native/loader.html` opens the kept board at once if that check was less than 6 hours ago, otherwise it checks first (3 s timeout) as before. Phones with an older APK still check first at every start; they get the faster start once they install a new APK.
    - **Never upload a zip to Netlify by hand.** Netlify publishes from this repo, so a manual upload doesn't match the repo and is replaced by the next push.
@@ -50,7 +51,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Going back to an earlier version
 
-- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe), `before-2026-12-10-v58` (v57, before plan the day, small wins, welcome back and the week).
+- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe), `before-2026-12-10-v58` (v57, before plan the day, small wins, welcome back and the week), `before-2026-12-10-v59` (v58, before How it works).
 - **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the saved version's name (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
 - A Claude copy of the board (an artifact) doesn't roll back by itself: republish it from `board.html` after the roll back.
 - Data is never rolled back by this. For data there is the daily history (`board_snaps`, Settings › History).
@@ -94,7 +95,16 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - **Small wins** (`winSay`): only true messages: the day's first, a comeback (no win for 2+ days), the whole plan done, the best day this week (once a day). Close the day opens with what got done.
 - **Welcome back** (`backCheck`, `S.lastd` synced, `S.backd`): after 2+ days away. No count of missed days and no streaks. Overdue goes to Later in one tap, and one small thing starts it again.
 - **Your week** (`weekOpen`, Sunday from 17:00, Monday, Tuesday, `S.wkr`): this week vs the week before, days with progress X of 7, tasks moved 2+ times go to Later by default, and up to 3 picks (`wkp` = that Monday) come first in Plan the day.
-- Rules: never shame; no streaks or missed-day counts; numbers only where they show progress; at most 3 picks.
+- Rules: never shame; no streaks or missed-day counts; numbers only where they show progress; at most 3 picks; no points, coins or prizes (a true word for real progress helps, tangible rewards crowd out wanting to do it).
+- **Plan the day** is offered until 17:00 (after 12:00 it says “Plan the rest of the day”). The x on Now's prompt hides it for the day (`S.dayp`) or the week prompt for the week (`S.wkr`).
+- **Lock in** on a School › Study or Exams task shows one tip, test yourself first (`studyIt`, `#ftip`). After the 2 minutes of Start 2 min, `#fNext` keeps where to pick it up as the task's `step` (Enter = Enough for now).
+
+## How it works (v59, Settings › App)
+
+- `helpHtml()`: a day with UrBoard (plan, Now, Start 2 min, close the day, the week, each with a button), what's on here (`data-hs`: sync, reminders with the phone's permission, motion and Clean mode, linked calendar, the Claude connector), where things are (the tabs and Ask), a few handy things, and why (folded, with the studies' names). Marked New until opened (`urboard.help`). A new board's welcome card has a How it works button.
+- Help is pulled, never pushed: nothing opens by itself (people start using an app at once and skip tours). Keep each row to one line of what it is and one button.
+- Buttons that leave Settings go through `helpLeave()`: closing Settings steps history back (the phone's Back button), so the next page waits until that step has landed. Otherwise the new page's history entry is the one taken back.
+- When a feature or setting changes, change its row here too (texts are plain `t()` strings in `helpHtml`).
 
 ## Data (not in this repo)
 

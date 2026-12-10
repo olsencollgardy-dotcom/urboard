@@ -1,7 +1,7 @@
 {
   "name": "urboard",
   "productName": "UrBoard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "UrBoard for Windows: the board in its own window, no browser",
   "author": "Frank",
   "private": true,
@@ -35,6 +35,12 @@
     },
     "portable": {
       "artifactName": "UrBoard-portable.exe"
-    }
+    },
+    "extraFiles": [
+      {
+        "from": "UrBoard.VisualElementsManifest.xml",
+        "to": "UrBoard.VisualElementsManifest.xml"
+      }
+    ]
   }
 }
