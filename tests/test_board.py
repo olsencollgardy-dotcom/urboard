@@ -2532,6 +2532,24 @@ with sync_playwright() as p:
     mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh #icalGo'); mc.wait_for_timeout(1300)
     dn = [e for e in EV62() if e.get('t') == 'Dentist']
     check('v62 Google has it: moved in Google → it moves here too', len(dn) == 1 and dn[0].get('at') == '16:00', str(dn))
+    # the Google calendar set to “Claude, by itself”: nothing opens; the event waits for the scheduled task, which marks it sent
+    mc.click('#icsLink'); mc.wait_for_timeout(250)
+    check('v62 Claude adds: a Google calendar offers who adds new events (Me / Claude); the timetable doesn’t', mc.locator('#sh .calr:nth-child(1) [data-calv]').count() == 2 and mc.locator('#sh .calr:nth-child(2) [data-calv]').count() == 0)
+    mc.click('#sh [data-calv="%s"][data-v="c"]' % cl[0]['id']); mc.wait_for_timeout(300)
+    check('v62 Claude adds: chosen, it is kept and says what does it', CL62()[0].get('v') == 'c' and 'scheduled task' in mc.inner_text('#toast') and mc.get_attribute('#sh [data-calv="%s"][data-v="c"]' % cl[0]['id'], 'aria-pressed') == 'true')
+    mc.keyboard.press('Escape'); mc.wait_for_timeout(250)
+    mc.click('#evAdd'); mc.wait_for_timeout(250)
+    check('v62 Claude adds: the next new event starts on the calendar used last', mc.input_value('#sh [name="cal"]') == cl[0]['id'])
+    mc.fill('#sh [name="t"]', 'Haircut'); mc.fill('#sh [name="d"]', '2026-12-13'); mc.fill('#sh [name="at"]', '10:00'); mc.click('#sh .ok'); mc.wait_for_timeout(500)
+    hc = [e for e in EV62() if e.get('t') == 'Haircut']
+    check('v62 Claude adds: Done opens nothing; the event waits for Claude and says so', len(mc.evaluate("window.__opened")) == 1 and len(hc) == 1 and hc[0].get('gs') == 'wait' and 'within the hour' in mc.inner_text('#toast'), str(hc))
+    mc.click('#cgrid [data-cd="2026-12-13"]'); mc.wait_for_timeout(200)
+    check('v62 Claude adds: its row says Claude adds it to Google', 'Claude adds it to Google' in mc.inner_text('#cday'))
+    mc.evaluate("e => put('events', e.id, {...e, gs: 'sent', st: Date.now()})", hc[0]); mc.wait_for_timeout(300)
+    feeds[GU] = feeds[GU].replace('END:VCALENDAR', 'BEGIN:VEVENT\r\nUID:g-3@google.com\r\nDTSTART:20261213T090000Z\r\nDTEND:20261213T100000Z\r\nSUMMARY:Haircut\r\nEND:VEVENT\r\nEND:VCALENDAR')
+    mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh #icalGo'); mc.wait_for_timeout(1300)
+    hc = [e for e in EV62() if e.get('t') == 'Haircut']
+    check('v62 Claude adds: once Google’s feed has it, one copy, marked as in Google', len(hc) == 1 and hc[0].get('gs') == 'ok' and hc[0].get('gu') == 'g-3@google.com' and not hc[0].get('st'), str(hc))
     mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh .calr:nth-child(2) [data-calx]'); mc.wait_for_timeout(700)
     evs62 = EV62()
     check('v62 calendars: unlinking one removes only its events; the sheet stays with the other', not any(e.get('t') == 'Analiza' for e in evs62) and any(e.get('t') == 'Lunch with Ola' for e in evs62) and any(e.get('t') == 'Dentist' for e in evs62) and mc.locator('#sh .calr').count() == 1 and 'unlinked' in mc.inner_text('#toast'))
