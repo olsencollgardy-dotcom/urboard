@@ -2475,7 +2475,11 @@ with sync_playwright() as p:
     def icsOf(name, evs):
         return 'BEGIN:VCALENDAR\r\nX-WR-CALNAME:' + name + '\r\n' + ''.join('BEGIN:VEVENT\r\nUID:%s\r\nDTSTART:%s\r\nDTEND:%s\r\nSUMMARY:%s\r\nEND:VEVENT\r\n' % e for e in evs) + 'END:VCALENDAR\r\n'
     feeds = {GU: icsOf('frank.test@gmail.com', [('g-1', '20261211T110000Z', '20261211T120000Z', 'Lunch with Ola')]), UU: icsOf('Plan zajęć', [('u-1', '20261211T090000', '20261211T103000', 'Analiza')])}
+    wk62 = {'ok': False, 'calls': []}
     def icsRoute2(r):
+        if '/functions/v1/board-wake' in r.request.url:
+            wk62['calls'].append(_json.loads(r.request.post_data or '{}'))
+            return r.fulfill(content_type='application/json', body=_json.dumps({'ok': True})) if wk62['ok'] else r.fulfill(status=503, content_type='application/json', body=_json.dumps({'code': 'not_set'}))
         if '/functions/v1/board-ics' in r.request.url:
             u = _json.loads(r.request.post_data or '{}').get('url')
             return r.fulfill(content_type='application/json', body=_json.dumps({'ok': True, 'ics': feeds[u]}))
@@ -2545,6 +2549,9 @@ with sync_playwright() as p:
     check('v62 Claude adds: Done opens nothing; the event waits for Claude and says so', len(mc.evaluate("window.__opened")) == 1 and len(hc) == 1 and hc[0].get('gs') == 'wait' and 'within the hour' in mc.inner_text('#toast'), str(hc))
     mc.click('#cgrid [data-cd="2026-12-13"]'); mc.wait_for_timeout(200)
     check('v62 Claude adds: its row says Claude adds it to Google', 'Claude adds it to Google' in mc.inner_text('#cday'))
+    check('v62 Claude adds: it tries to wake Claude for it (not set up → it says within the hour)', wk62['calls'] == [{'kind': 'events'}], str(wk62))
+    wk62['ok'] = True; mc.click('#evAdd'); mc.wait_for_timeout(250); mc.fill('#sh [name="t"]', 'Gym'); mc.fill('#sh [name="d"]', '2026-12-14'); mc.click('#sh .ok'); mc.wait_for_timeout(700)
+    check('v62 Claude adds: with waking set up, Claude is woken and it says 1–3 min', len(wk62['calls']) == 2 and '1–3 min' in mc.inner_text('#toast'), mc.inner_text('#toast'))
     mc.evaluate("e => put('events', e.id, {...e, gs: 'sent', st: Date.now()})", hc[0]); mc.wait_for_timeout(300)
     feeds[GU] = feeds[GU].replace('END:VCALENDAR', 'BEGIN:VEVENT\r\nUID:g-3@google.com\r\nDTSTART:20261213T090000Z\r\nDTEND:20261213T100000Z\r\nSUMMARY:Haircut\r\nEND:VEVENT\r\nEND:VCALENDAR')
     mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh #icalGo'); mc.wait_for_timeout(1300)

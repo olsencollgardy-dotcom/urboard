@@ -1,4 +1,5 @@
-// UrBoard: wakes Claude for a question asked in the phone/PC app while no board is open in Claude.
+// UrBoard: wakes Claude for a question asked in the phone/PC app while no board is open in Claude,
+// or for a new event that waits for Claude to add it to Google Calendar ({kind: 'events'}).
 // Only allowed logins (board_members) can use it. The scheduled task's Fire URL and token stay here
 // as secrets (ROUTINE_FIRE_URL, ROUTINE_FIRE_TOKEN) and never reach the app. The question itself is not
 // sent from here: the woken Claude session reads the waiting turn from board_docs.
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
   });
   const { data: member, error } = await sb.rpc("board_is_member");
   if (error || member !== true) return out({ code: "not_member", msg: "This login isn't allowed." }, 403);
-  let body: { probe?: boolean; thread?: unknown } = {};
+  let body: { probe?: boolean; thread?: unknown; kind?: unknown } = {};
   try { body = await req.json(); } catch { return out({ code: "bad_request" }, 400); }
   const tok = Deno.env.get("ROUTINE_FIRE_TOKEN") ?? "";
   let url: URL | null = null;
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
   const r = await fetch(url, {
     method: "POST",
     headers: { Authorization: "Bearer " + tok, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "content-type": "application/json" },
-    body: JSON.stringify({ text: "A question is waiting in UrBoard" + (thread ? " (chat thread " + thread + ")" : "") + ". Answer every waiting turn." }),
+    body: JSON.stringify({ text: body.kind === "events" ? "An event in UrBoard waits to be added to Google Calendar." : "A question is waiting in UrBoard" + (thread ? " (chat thread " + thread + ")" : "") + ". Answer every waiting turn." }),
   });
   if (!r.ok) return out({ code: r.status === 429 ? "rate_limited" : "upstream_error", msg: String(r.status) }, 502);
   return out({ ok: true });
