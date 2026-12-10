@@ -13,7 +13,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
    - It runs Playwright with Chromium, takes about 11 minutes and does about 700 checks (give it a 20-minute timeout, or run it in the background).
    - Add a check for anything new.
    - **While working:** `python3 tests/quick.py` runs only the newer part (from "# ---- v36: phone bar" on), about a third of the time; `python3 tests/quick.py "# ---- polish (v48)"` starts from the first line with that text (pick a line that starts a section, since later checks use pages made earlier in their section). Ship only after the full run passes.
-   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out", "landing notes: on screen, the recording mock-up plays", "landing motion: stops rise into view once…", "v50 Android update: it says a new version is ready…", "clip: thrown, it keeps gliding…", "landing hero: …".
+   - These checks are known to be flaky; rerun them if they are the only failures: "corner clip: unlocked…", "clip: an old light copy…", "clip: View keeps saying…", "v32: a segmented choice slides…", "lyrics: paused → the song clock stops…", "life wheel: hovered wedge lifts out", "landing notes: on screen, the recording mock-up plays", "landing motion: stops rise into view once…", "v50 Android update: it says a new version is ready…", "clip: thrown, it keeps gliding…", "landing hero: …", "assistant: tap → pops up fully…".
    - On a slow or busy machine, checks that measure something right after it opens can fail too. Run the tests with nothing else running.
 3. **Build** with `python3 build.py`. It rebuilds `site/` and `site/version.json`. Commit `site/` along with your change.
 4. **Push** to `main`, then publish when the change is finished:
@@ -50,7 +50,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Going back to an earlier version
 
-- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new).
+- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe).
 - **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the saved version's name (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
 - A Claude copy of the board (an artifact) doesn't roll back by itself: republish it from `board.html` after the roll back.
 - Data is never rolled back by this. For data there is the daily history (`board_snaps`, Settings › History).
@@ -81,6 +81,10 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - Always say plainly where something went and what happened (for example "→ Zadania › Dalej" with a Show button).
 - Messages at the bottom: `toast(text, action, go, later)`. A notice that comes by itself, not after something Frank did (an old APK, notifications blocked), passes `later` so it waits until the message on screen is gone and never covers it.
 - On a phone, a sideways swipe on the page changes tabs (Settings › General › Swipe between tabs). Anything new that scrolls sideways or uses a sideways drag is skipped by itself if it scrolls (`overflow-x:auto`); otherwise add it to `NO` in the swipe code.
+  - Since v57 it works like app pages: the page follows the finger and the next tab comes in beside it (`.pgc` / `.pgn`, transform only, glide with the finger's speed, then `go(k,{sw:1})` lands it where it was). Keep anything that runs while the finger moves to transforms and opacity: no re-render, no layout reads.
+  - The tabs next to the open one are rendered ahead while the phone is idle (`preNb` → `preR`). Then `head()` stays quiet and `PREK` names the tab being rendered: a renderer that writes into another tab (like `renderWeek`) must skip the open one (`W()` there), or a tap on it can get lost.
+  - `main` has `overflow-x:clip`. Without it the tab coming in makes the page wider, and Android pans the whole page with the finger instead of sending the touch moves.
+  - Measure with `python3 tests/perf_swipe.py` (frame gaps at a 4× slower CPU; give it an old copy to compare).
 
 ## Data (not in this repo)
 
