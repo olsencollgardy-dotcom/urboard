@@ -55,7 +55,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Going back to an earlier version
 
-- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe), `before-2026-12-10-v58` (v57, before plan the day, small wins, welcome back and the week), `before-2026-12-10-v59` (v58, before How it works), `before-2026-12-10-v60` (v59, before the tour, Clean mode with motion and the Mac app).
+- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe), `before-2026-12-10-v58` (v57, before plan the day, small wins, welcome back and the week), `before-2026-12-10-v59` (v58, before How it works), `before-2026-12-10-v60` (v59, before the tour, Clean mode with motion and the Mac app), `before-2026-12-10-v61` (v60, before Close the day moved into Now's card).
 - **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the saved version's name (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
 - A Claude copy of the board (an artifact) doesn't roll back by itself: republish it from `board.html` after the roll back.
 - Data is never rolled back by this. For data there is the daily history (`board_snaps`, Settings › History).
@@ -95,7 +95,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Bringing people back (v58, from research)
 
-- Now shows one prompt at a time at its top (`nowPrompt()`): Welcome back, else Plan the day, else Your week. The evening "Close the day" button stays where it was.
+- Now shows one prompt at a time at its top (`nowPrompt()`): Welcome back, else Plan the day, else Close the day (from 18:00, with things left), else Your week. Each card has an x that hides it for the day (`S.dayp`, `S.wrapd`) or the week (`S.wkr`). Close the day used to be a loose button in Now's list (v61 moved it).
 - **Plan the day** (`planOpen`): shown before 14:00 until planned (`S.dayp`). Up to 3 tasks, each with a part of the day (if-then plans). Their blocks get `win` and `mit: 1`, and Now and the part-of-day reminders put them first. The morning summary notification opens it (`go: 'plan'`). The plan and its mark are one commit, so Undo takes both back.
 - **Start 2 min** (`start2`, `FO.two`): Lock in for 2 minutes, then Keep going (the whole block) or Enough for now (the task is marked started, `go`). Past 2 minutes it shows the time put in, never "over".
 - **Small wins** (`winSay`): only true messages: the day's first, a comeback (no win for 2+ days), the whole plan done, the best day this week (once a day). Close the day opens with what got done.

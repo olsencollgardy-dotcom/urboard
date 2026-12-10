@@ -2706,7 +2706,7 @@ with sync_playwright() as p:
     check('v58 welcome back: not after a single day', nb8.locator('#nowv .nbk').count() == 0 and ST(nb8).get('lastd') == '2026-12-07')
     nb8.context.close()
     # the week (Sunday evening): real numbers, what keeps moving, and 3 things for the new week (they come first when planning a day)
-    wk8 = p8(6, 18, 0, {'lastd': '2026-12-05'})
+    wk8 = p8(6, 17, 30, {'lastd': '2026-12-05'})
     wk8.evaluate("""(() => { const D = (i, d) => put('items', i, {n: 900, t: 'Did ' + i, k: 'Did ' + i, lane: 'done', d: '', step: '', note: '', since: '', done: d});
       D('a1', '2026-12-01'); D('a2', '2026-12-01'); D('a3', '2026-12-03'); D('a4', '2026-12-05'); D('p1', '2026-11-25');
       put('items', 'mv8', {n: 950, t: 'Keeps moving', k: 'Keeps moving', lane: 'next', d: '2026-12-08', mv: 3, step: '', note: '', since: '', done: ''}) })()"""); wk8.wait_for_timeout(400)
@@ -2731,6 +2731,10 @@ with sync_playwright() as p:
     ce8.evaluate("go('board')"); ce8.wait_for_timeout(300); ce8.click('#v-board .ck >> nth=0'); ce8.wait_for_timeout(500); ce8.evaluate("go('today')"); ce8.wait_for_timeout(300)
     ce8.click('#nowv [data-wrap]'); ce8.wait_for_timeout(400)
     check('v58 close the day: it opens with what got done today', 'Done today:' in ce8.inner_text('#sh .wwin'), ce8.inner_text('#sh .wrapf')[:200])
+    ce8.keyboard.press('Escape'); ce8.wait_for_timeout(300)
+    check('v61 close the day: in the evening it’s Now’s card at the top (before the week), not a loose button in the list', ce8.locator('#nowv .nprm [data-wrap]').count() == 1 and ce8.locator('#nowv .go1 [data-wrap]').count() == 0 and ce8.locator('#nowv [data-weekr]').count() == 0 and 'Close the day' in ce8.inner_text('#nowv .nprm'))
+    ce8.click('#nowv [data-wrapx]'); ce8.wait_for_timeout(500)
+    check('v61 close the day: the x hides it for today (and the week comes next)', ce8.locator('#nowv [data-wrap]').count() == 0 and ST(ce8).get('wrapd') == '2026-12-06' and 'Hidden for today' in ce8.inner_text('#toast') and ce8.locator('#nowv [data-weekr]').count() == 1)
     check('v58 close the day page no errors', not ce8.errs, '; '.join(ce8.errs)); ce8.context.close()
     # ---- v59: How it works (help you open when you want it), plan until 17:00 and hide it, a study tip, where to pick it up
     hw9 = p8(7, 15, 0, {'lastd': '2026-12-06'})
