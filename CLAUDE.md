@@ -61,7 +61,9 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## The front page (`landing.html`)
 
-- One idea: "one task at a time". The hero is a working copy of Today: tick the task, the three rings (the app icon) move, Now / Whole day switches. The rest is "a day with UrBoard": four stops (reminders, notes and recording, assistant, phone and PC sync), each a small mock-up that plays only while it is on screen.
+- One idea: "one task at a time". The hero is a working copy of Today: tick the task, the three rings (the app icon) move, Now / Whole day switches. The rest is "a day with UrBoard": five stops (reminders, plan the day, notes and recording, assistant, phone and PC sync), each a small mock-up that plays only while it is on screen. A mock-up that stops (scrolled away) shows its `still` result, never a half-played or empty state. Under the stops: one line on what else is inside, and one quiet line on the research it's built on.
+- **A shared link shows a card**: Open Graph and Twitter tags in `landing.html`'s head, and `og.png` (1200×630, the page's black, rings and headline in Inter). `tests/og_image.py` makes it with Playwright and `build.py` copies it into `site/`. Make it again if the headline changes. The tags point at `https://urboard.netlify.app/`.
+- Accessibility: axe-core finds nothing in dark or light (Dec 2026). Small red text on a red tint uses `light-dark(#b8143e, var(--red))` so it reads in light too; the language button's name starts with what it shows (EN / PL).
 - Colours come from the icon: red leads; green and blue only mean rings 2 and 3. Black background in dark, `#f6f3f2` in light. The button in the top bar switches the theme.
 - Texts: static ones carry `data-pl` and `data-en` on a leaf element (no child tags). Mock-up texts are `[Polish, English]` pairs in the script (`tx()`).
 - Each mock-up is an entry in `DEMOS` with `run` (one loop) and `still` (its end state). With animations switched off it shows `still` and plays nothing. Keep new motion to transform and opacity, 150–300 ms, no backdrop-filter.

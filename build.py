@@ -16,6 +16,7 @@ os.makedirs(D + 'app', exist_ok=True)
 open(D + 'app/index.html', 'w', encoding='utf-8').write(s)
 open(D + 'urboard.html', 'w', encoding='utf-8').write(plain)
 shutil.copy(os.path.join(HERE, 'landing.html'), D + 'index.html')
+shutil.copy(os.path.join(HERE, 'og.png'), D + 'og.png')  # the picture a shared link shows (tests/og_image.py makes it)
 json.dump({"id": "urboard", "name": "UrBoard", "short_name": "UrBoard", "description": "UrBoard, Frank's day planner: tasks, rhythms, goals, notes and voice notes, synced through his own Supabase.", "lang": "pl", "categories": ["productivity"], "start_url": "./app/", "scope": "./", "display": "standalone", "background_color": "#0f0d0c", "theme_color": "#0f0d0c",
            "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
           open(D + 'manifest.webmanifest', 'w'), indent=1)
