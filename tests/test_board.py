@@ -2453,7 +2453,7 @@ with sync_playwright() as p:
     check('v55 calendar: a broken link says why, and the events stay', 'answered 404' in lk.inner_text('#toast') and len(evs()) == 4)
     feed['fail'] = False; lk.click('#icsLink'); lk.wait_for_timeout(250)
     check('v55 calendar: the sheet shows the last failure', 'Last try didn’t work' in lk.inner_text('#sh'))
-    lk.click('#sh #icalOff'); lk.wait_for_timeout(700)
+    lk.click('#sh [data-calx]'); lk.wait_for_timeout(700)
     check('v55 calendar: Unlink removes only the linked events', not evs() and 'Link a calendar' in lk.inner_text('#icsLink') and 'unlinked' in lk.inner_text('#toast'))
     check('v55 calendar page no errors', not lk.errs, '; '.join(lk.errs))
     ns = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#cal')
@@ -2467,7 +2467,93 @@ with sync_playwright() as p:
     check('v55 calendar auto page no errors', not au.errs, '; '.join(au.errs))
     inc = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#cal')
     inc.click('#icsLink'); inc.wait_for_timeout(200); inc.fill('#sh #icalU', 'https://cal.example.com/a.ics'); inc.click('#sh #icalGo'); inc.wait_for_timeout(400)
-    check('v55 calendar in Claude: the link is saved for the apps, which fetch it', 'Your phone or PC app fetches it' in inc.inner_text('#toast') and inc.evaluate("window.__cols.meta.get('settings').ical") == 'https://cal.example.com/a.ics')
+    check('v55 calendar in Claude: the link is saved for the apps, which fetch it', 'Your phone or PC app fetches it' in inc.inner_text('#toast') and inc.evaluate("(window.__cols.meta.get('settings').cals || [])[0].u") == 'https://cal.example.com/a.ics')
+    # v62 several linked calendars: each with its colour and a filter at the top of Calendar; a Google one takes new events
+    # (Google opens its new-event page filled in; once its feed has the event, the one here is matched to it, not doubled)
+    GU = 'https://calendar.google.com/calendar/ical/frank.test%40gmail.com/private-abc123/basic.ics'
+    UU = 'https://plan.example.edu/timetable.ics'
+    def icsOf(name, evs):
+        return 'BEGIN:VCALENDAR\r\nX-WR-CALNAME:' + name + '\r\n' + ''.join('BEGIN:VEVENT\r\nUID:%s\r\nDTSTART:%s\r\nDTEND:%s\r\nSUMMARY:%s\r\nEND:VEVENT\r\n' % e for e in evs) + 'END:VCALENDAR\r\n'
+    feeds = {GU: icsOf('frank.test@gmail.com', [('g-1', '20261211T110000Z', '20261211T120000Z', 'Lunch with Ola')]), UU: icsOf('Plan zajęć', [('u-1', '20261211T090000', '20261211T103000', 'Analiza')])}
+    def icsRoute2(r):
+        if '/functions/v1/board-ics' in r.request.url:
+            u = _json.loads(r.request.post_data or '{}').get('url')
+            return r.fulfill(content_type='application/json', body=_json.dumps({'ok': True, 'ics': feeds[u]}))
+        return r.fulfill(status=200, content_type='application/json', body='[]')
+    cx62 = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='Europe/Warsaw'); cx62.route('https://uvevyzrievrevwnlbnws.supabase.co/**', icsRoute2)
+    mc = cx62.new_page(); mc.errs = []; mc.on('pageerror', lambda e: mc.errs.append(str(e)))
+    mc.clock.install(time=_dt.datetime(2026, 12, 10, 10, 0, tzinfo=WARSAW)); mc.add_init_script(SIGNED); mc.goto(PAGE + '#cal'); mc.wait_for_timeout(700)
+    LOC62 = lambda: mc.evaluate("JSON.parse(localStorage.getItem('frank-board.local') || '{}')")
+    EV62 = lambda: [dict(v, id=k) for k, v in ((LOC62().get('events') or {}).items()) if v]
+    CL62 = lambda: ((LOC62().get('meta') or {}).get('settings') or {}).get('cals') or []
+    mc.click('#icsLink'); mc.wait_for_timeout(250); mc.fill('#sh #icalU', GU); mc.click('#sh #icalGo'); mc.wait_for_timeout(1200)
+    mc.click('#icsLink'); mc.wait_for_timeout(250)
+    check('v62 calendars: with one linked, the sheet lists it, says new events can go to that Google account, and offers adding another', 'Linked calendars' in mc.inner_text('#sh h2') and mc.locator('#sh .calr').count() == 1 and 'new events can go here (frank.test@gmail.com)' in mc.inner_text('#sh .calr') and 'Add another calendar' in mc.inner_text('#sh'), mc.inner_text('#sh')[:300])
+    mc.fill('#sh #icalU', UU); mc.wait_for_timeout(100)
+    check('v62 calendars: with a link typed, the button says Link and update (empty: Update now)', 'Link and update' in mc.inner_text('#sh #icalGo'))
+    mc.click('#sh #icalGo'); mc.wait_for_timeout(1200)
+    cl = CL62()
+    check('v62 calendars: two linked, each named from its feed and with its own colour', [c.get('n') for c in cl] == ['frank.test@gmail.com', 'Plan zajęć'] and len({c.get('c') for c in cl}) == 2 and 'Linked calendars · 2' in mc.inner_text('#icsLink'), str(cl)[:300])
+    chips = [x.strip() for x in mc.locator('#cgrid .calf button').all_inner_texts()]
+    check('v62 calendars: Calendar shows All, UrBoard and each calendar at the top', chips == ['All', 'UrBoard', 'frank.test@gmail.com', 'Plan zajęć'], str(chips))
+    mc.click('#cgrid [data-cd="2026-12-11"]'); mc.wait_for_timeout(200)
+    day = mc.inner_text('#cday'); dots = mc.evaluate("[...document.querySelectorAll('#cday .evd')].map(i => i.className)")
+    check('v62 calendars: All shows the events of both, each with its colour', 'Analiza' in day and 'Lunch with Ola' in day and len(set(dots)) == 2, day + str(dots))
+    mc.click('#cgrid [data-calf="%s"]' % cl[1]['id']); mc.wait_for_timeout(200); day = mc.inner_text('#cday')
+    check('v62 calendars: picking one shows only its events', 'Analiza' in day and 'Lunch with Ola' not in day and mc.get_attribute('#cgrid [data-calf="%s"]' % cl[1]['id'], 'aria-pressed') == 'true', day)
+    mc.click('#cgrid [data-cd="2026-12-10"]'); mc.wait_for_timeout(200)
+    check('v62 calendars: the pick is kept on this device and stays while moving between days', mc.evaluate("localStorage.getItem('urboard.calf')") == cl[1]['id'] and mc.get_attribute('#cgrid [data-calf="%s"]' % cl[1]['id'], 'aria-pressed') == 'true')
+    mc.click('#cgrid [data-calf=""]'); mc.wait_for_timeout(200)
+    mc.click('#evAdd'); mc.wait_for_timeout(250)
+    opts = mc.evaluate("[...document.querySelectorAll('#sh [name=cal] option')].map(o => [o.value, o.textContent])")
+    check('v62 new event: a Calendar choice: UrBoard only, or the Google calendar (not the read-only timetable)', [o[1] for o in opts] == ['UrBoard only', 'Google · frank.test@gmail.com'] and opts[1][0] == cl[0]['id'], str(opts))
+    mc.evaluate("window.__opened = []; document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target=_blank]'); if (a) { window.__opened.push(a.href); e.preventDefault() } }, true)")
+    mc.fill('#sh [name="t"]', 'Dentist'); mc.select_option('#sh [name="cal"]', cl[0]['id']); mc.fill('#sh [name="d"]', '2026-12-12'); mc.fill('#sh [name="at"]', '15:00')
+    mc.click('#sh .ok'); mc.wait_for_timeout(500)
+    op = mc.evaluate("window.__opened")
+    from urllib.parse import urlparse as _up, parse_qs as _pq
+    q = _pq(_up(op[0]).query) if op else {}
+    check('v62 new event: Done opens Google’s own new-event page filled in, in that account and calendar', len(op) == 1 and op[0].startswith('https://calendar.google.com/calendar/render?') and q.get('action') == ['TEMPLATE'] and q.get('text') == ['Dentist'] and q.get('dates') == ['20261212T150000/20261212T160000'] and q.get('src') == ['frank.test@gmail.com'] and q.get('authuser') == ['frank.test@gmail.com'] and q.get('ctz') == ['Europe/Warsaw'], str(op))
+    check('v62 new event: it says to tap Save there', 'tap Save there' in mc.inner_text('#toast'))
+    dn = [e for e in EV62() if e.get('t') == 'Dentist']
+    check('v62 new event: kept here too, marked as sent to that Google calendar', len(dn) == 1 and dn[0].get('cal') == cl[0]['id'] and dn[0].get('gs') == 'out' and dn[0].get('gt'), str(dn))
+    mc.click('#cgrid [data-cd="2026-12-12"]'); mc.wait_for_timeout(200)
+    check('v62 new event: until Google has it, its row says not in Google yet', 'not in Google yet' in mc.inner_text('#cday'))
+    mc.click('#cday [data-ev]'); mc.wait_for_timeout(250)
+    check('v62 new event: opened again, it offers Save in Google (no calendar choice any more needed)', 'Save in Google' in mc.inner_text('#sh .act'))
+    mc.keyboard.press('Escape'); mc.wait_for_timeout(250)
+    check('v62 new event: closing that sheet doesn’t open Google again', len(mc.evaluate("window.__opened")) == 1)
+    feeds[GU] = icsOf('frank.test@gmail.com', [('g-1', '20261211T110000Z', '20261211T120000Z', 'Lunch with Ola'), ('g-2', '20261212T140000Z', '20261212T150000Z', 'Dentist')])
+    mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh #icalGo'); mc.wait_for_timeout(1300)
+    dn = [e for e in EV62() if e.get('t') == 'Dentist']
+    check('v62 Google has it: matched to the one here (no second copy), marked as in Google', len(dn) == 1 and dn[0].get('gs') == 'ok' and dn[0].get('gu') == 'g-2' and not dn[0].get('lnk'), str(dn))
+    check('v62 Google has it: the row no longer says not in Google yet', 'Dentist' in mc.inner_text('#cday') and 'not in Google yet' not in mc.inner_text('#cday'))
+    feeds[GU] = feeds[GU].replace('20261212T140000Z', '20261212T150000Z').replace('20261212T150000Z\r\nSUMMARY:Dentist', '20261212T160000Z\r\nSUMMARY:Dentist')
+    mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh #icalGo'); mc.wait_for_timeout(1300)
+    dn = [e for e in EV62() if e.get('t') == 'Dentist']
+    check('v62 Google has it: moved in Google → it moves here too', len(dn) == 1 and dn[0].get('at') == '16:00', str(dn))
+    mc.click('#icsLink'); mc.wait_for_timeout(250); mc.click('#sh .calr:nth-child(2) [data-calx]'); mc.wait_for_timeout(700)
+    evs62 = EV62()
+    check('v62 calendars: unlinking one removes only its events; the sheet stays with the other', not any(e.get('t') == 'Analiza' for e in evs62) and any(e.get('t') == 'Lunch with Ola' for e in evs62) and any(e.get('t') == 'Dentist' for e in evs62) and mc.locator('#sh .calr').count() == 1 and 'unlinked' in mc.inner_text('#toast'))
+    mc.keyboard.press('Escape'); mc.wait_for_timeout(200)
+    check('v62 calendars page no errors', not mc.errs, '; '.join(mc.errs))
+    # an old board's single link (S.ical, its events marked lnk: 1) becomes the first calendar without doubling its events
+    def hsh(x):
+        h = 5381
+        for ch_ in x: h = ((h * 33) & 0xffffffff) ^ ord(ch_)
+        n, out = h, ''
+        while True:
+            n, r = divmod(n, 36); out = '0123456789abcdefghijklmnopqrstuvwxyz'[r] + out
+            if not n: return out
+    ol = cx62.new_page(); ol.errs = []; ol.on('pageerror', lambda e: ol.errs.append(str(e)))
+    ol.clock.install(time=_dt.datetime(2026, 12, 10, 10, 0, tzinfo=WARSAW)); ol.add_init_script(SIGNED.replace('frank-board.sb', 'frank-board.sb') + ";localStorage.setItem('frank-board.local', JSON.stringify({meta: {settings: {ical: '%s', icalat: new Date().toISOString(), icaln: 1}}, events: {'x%s': {t: 'Analiza', d: '2026-12-11', at: '09:00', end: '10:30', loc: '', src: 'ics', uid: 'u-1', lnk: 1}}}))" % (UU, hsh('u-1|2026-12-11')))
+    ol.goto(PAGE + '#cal'); ol.wait_for_timeout(700)
+    check('v62 old single link: shown as one linked calendar', 'Linked calendar' in ol.inner_text('#icsLink') and ol.locator('#cgrid .calf button').count() == 3)
+    ol.click('#icsLink'); ol.wait_for_timeout(250); ol.click('#sh #icalGo'); ol.wait_for_timeout(1300)
+    lo = ol.evaluate("JSON.parse(localStorage.getItem('frank-board.local') || '{}')"); ev_ = [v for v in (lo.get('events') or {}).values() if v and v.get('t') == 'Analiza']; st_ = (lo.get('meta') or {}).get('settings') or {}
+    check('v62 old single link: after an update it is calendar 1 in the list, and its events are not doubled', len(ev_) == 1 and str(ev_[0].get('lnk')) == '1' and not st_.get('ical') and [c.get('id') for c in st_.get('cals') or []] == ['1'], str(ev_) + str(st_.get('cals')))
+    check('v62 old single link page no errors', not ol.errs, '; '.join(ol.errs))
+    cx62.close()
     # v56 an exam with a date: open it and plan up to three 45-minute study sessions on the days before (from today on)
     sp = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), MOCK, url=PAGE + '#board')
     sp.evaluate("""(() => { const base = {step: '', note: '', since: '', done: '', lane: 'next'};
