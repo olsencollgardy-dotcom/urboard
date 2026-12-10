@@ -27,6 +27,10 @@ jobs:
           npx cap add android
           npx @capacitor/assets generate --android || echo "icons: kept the default ones"
           cp -r res/. android/app/src/main/res/
+          # reminders at their exact minute: without these Android only allows inexact alarms (they can come minutes late),
+          # and its "Alarms and reminders" switch stays greyed out. USE_EXACT_ALARM is granted at install on Android 13+
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          grep -q USE_EXACT_ALARM android/app/src/main/AndroidManifest.xml
           npx cap sync android
       - name: Same signing key every build, so a new APK installs over the old one
         run: mkdir -p ~/.android && cp native/android/debug.keystore ~/.android/debug.keystore
