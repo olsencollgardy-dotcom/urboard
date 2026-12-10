@@ -50,7 +50,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 
 ## Going back to an earlier version
 
-- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe).
+- Before a big change, save the current state as a branch: `git push origin HEAD:refs/heads/before-YYYY-MM-DD` (tags can't be pushed through the proxy here). Saved so far: `before-2026-12-09` (the board before the long session of 9 Dec 2026), `before-2026-12-09-v52` (v52, before the connector and the new What's new), `before-2026-12-10` (v56, before the new swipe), `before-2026-12-10-v58` (v57, before plan the day, small wins, welcome back and the week).
 - **Frank can roll back himself:** GitHub → Actions → "Roll back the board" → Run workflow, with the saved version's name (or a commit). It puts `board.html` and `landing.html` back, rebuilds `site/` with a new version number so the apps take it as the newest, and pushes to `main`. The website is not touched.
 - A Claude copy of the board (an artifact) doesn't roll back by itself: republish it from `board.html` after the roll back.
 - Data is never rolled back by this. For data there is the daily history (`board_snaps`, Settings › History).
@@ -85,6 +85,16 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
   - The tabs next to the open one are rendered ahead while the phone is idle (`preNb` → `preR`). Then `head()` stays quiet and `PREK` names the tab being rendered: a renderer that writes into another tab (like `renderWeek`) must skip the open one (`W()` there), or a tap on it can get lost.
   - `main` has `overflow-x:clip`. Without it the tab coming in makes the page wider, and Android pans the whole page with the finger instead of sending the touch moves.
   - Measure with `python3 tests/perf_swipe.py` (frame gaps at a 4× slower CPU; give it an old copy to compare).
+
+## Bringing people back (v58, from research)
+
+- Now shows one prompt at a time at its top (`nowPrompt()`): Welcome back, else Plan the day, else Your week. The evening "Close the day" button stays where it was.
+- **Plan the day** (`planOpen`): shown before 14:00 until planned (`S.dayp`). Up to 3 tasks, each with a part of the day (if-then plans). Their blocks get `win` and `mit: 1`, and Now and the part-of-day reminders put them first. The morning summary notification opens it (`go: 'plan'`). The plan and its mark are one commit, so Undo takes both back.
+- **Start 2 min** (`start2`, `FO.two`): Lock in for 2 minutes, then Keep going (the whole block) or Enough for now (the task is marked started, `go`). Past 2 minutes it shows the time put in, never "over".
+- **Small wins** (`winSay`): only true messages: the day's first, a comeback (no win for 2+ days), the whole plan done, the best day this week (once a day). Close the day opens with what got done.
+- **Welcome back** (`backCheck`, `S.lastd` synced, `S.backd`): after 2+ days away. No count of missed days and no streaks. Overdue goes to Later in one tap, and one small thing starts it again.
+- **Your week** (`weekOpen`, Sunday from 17:00, Monday, Tuesday, `S.wkr`): this week vs the week before, days with progress X of 7, tasks moved 2+ times go to Later by default, and up to 3 picks (`wkp` = that Monday) come first in Plan the day.
+- Rules: never shame; no streaks or missed-day counts; numbers only where they show progress; at most 3 picks.
 
 ## Data (not in this repo)
 
