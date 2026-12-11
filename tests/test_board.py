@@ -3012,6 +3012,7 @@ with sync_playwright() as p:
     check('landing: Polish by default on a Polish device, one h1', lp.evaluate('document.documentElement.lang') == 'pl' and lp.locator('h1').count() == 1 and lp.inner_text('h1') == 'Jedno zadanie naraz.')
     hd = lp.evaluate("[...document.querySelectorAll('#hd .w')].map(w => [w.textContent, w.classList.contains('hl'), getComputedStyle(w.firstChild).animationName])")
     check('landing hero: the headline’s words rise one after another, with a red line drawn under the first', [x[0] for x in hd] == ['Jedno', 'zadanie', 'naraz.'] and hd[0][1] and not hd[1][1] and all(x[2] == 'up' for x in hd) and lp.evaluate("getComputedStyle(document.querySelector('#hd .hl'), '::after').animationName") == 'line', str(hd))
+    check('landing hero: the red line is fitted to the first word’s letters (measured, not the letter boxes)', lp.evaluate("(() => { const s = getComputedStyle(document.querySelector('#hd .hl')); return [s.getPropertyValue('--l'), s.getPropertyValue('--r')].every(v => /^-?\\d+(\\.\\d+)?em$/.test(v.trim())) })()"))
     check('landing phone: nothing is wider than the screen (390 px)', lp.evaluate('[innerWidth, document.documentElement.scrollWidth]') == [390, 390], str(lp.evaluate('[innerWidth, document.documentElement.scrollWidth]')))
     bad = lp.evaluate("[...document.querySelectorAll('[data-pl]')].filter(e => !e.dataset.en || !e.dataset.pl || e.children.length).map(e => e.dataset.pl)")
     check('landing: every text has Polish and English, on a leaf element', not bad, ' | '.join(bad))
