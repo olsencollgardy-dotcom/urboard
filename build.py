@@ -47,6 +47,11 @@ W = winicon(1024); W.resize((512, 512), Image.LANCZOS).save(D + 'icon-win.png')
 W.save(D + 'icon-win.ico', sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (96, 96), (128, 128), (256, 256)])
 # Mac: the same rounded square inside the usual Dock margin (824 of 1024), so it sits the size of other Mac icons
 M = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); M.paste(W.resize((824, 824), Image.LANCZOS), (100, 100)); M.save(D + 'icon-mac.png')
+# Windows 10 Start tiles (UrBoard.VisualElementsManifest.xml): without these logos Windows ignores the manifest's dark plate
+T = os.path.join(HERE, 'native', 'windows', 'VisualElements') + '/'
+if os.path.isdir(T):
+    for n, S, k, cy in (('Logo', 150, .35, .45), ('SmallLogo', 70, .55, .5)):
+        L = Image.new('RGBA', (S, S), (0, 0, 0, 0)); s = round(S * k); L.paste(W.resize((s, s), Image.LANCZOS), (round((S - s) / 2), round(S * cy - s / 2))); L.save(T + n + '.png')
 A = os.path.join(HERE, 'native', 'android', 'assets') + '/'  # the Android app's icon (adaptive: rings in the middle, plain background)
 if os.path.isdir(A):
     rings(1024).save(A + 'icon-only.png'); rings(1024, bg=(0, 0, 0, 0), k=.72).save(A + 'icon-foreground.png'); Image.new('RGBA', (1024, 1024), (11, 11, 15, 255)).save(A + 'icon-background.png')

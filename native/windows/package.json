@@ -31,6 +31,10 @@
         {
           "from": "UrBoard.VisualElementsManifest.xml",
           "to": "UrBoard.VisualElementsManifest.xml"
+        },
+        {
+          "from": "VisualElements",
+          "to": "VisualElements"
         }
       ]
     },

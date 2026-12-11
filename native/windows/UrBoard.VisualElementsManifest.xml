@@ -1,7 +1,8 @@
 <Application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <!-- The Start tile: the same dark plate as other apps' tiles. Without this file Windows picks a colour from the icon (a light gray). -->
   <VisualElements
-      BackgroundColor="#383838"
       ShowNameOnSquare150x150Logo="on"
-      ForegroundText="light"/>
+      Square150x150Logo="VisualElements\Logo.png"
+      Square70x70Logo="VisualElements\SmallLogo.png"
+      ForegroundText="light"
+      BackgroundColor="#383838"/>
 </Application>
