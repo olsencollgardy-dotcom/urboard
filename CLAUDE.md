@@ -72,7 +72,7 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - The mock-ups use the app's own words (Teraz, Cały dzień, Więcej na teraz, Szkice, "→ Zadania › Dalej"). When the app changes one, change it here too.
 - Motion: the hero enters once (`.e1`–`.e4`, rings sweep in), each stop rises into view once (`.rv`), the red day line fills as you scroll (`--dayp`), buttons press in, and the ring that moved thickens for a moment. All of it hangs on the `mo` class. Like the app, the page moves even when the system asks to cut animations (Frank's system does, and he wants motion); the “Animacje” switch in the footer turns it off (`urboard.site.motion`).
 - Tests: the "landing …" checks at the end of `tests/test_board.py`.
-- **Looking at it without publishing:** while Netlify is off, publish a copy as a private Claude page (the links to `app/` point at the live site in that copy) and send Frank screenshots. Preview so far: "UrBoard: podgląd strony startowej", slug `6814c15d-ea92-4a2c-8875-523e4a3e9719`, on the account that made it on 8 Dec 2026; republish that one instead of making another.
+- **Looking at it without publishing:** while Netlify is off, publish a copy as a private Claude page (the links to `app/` point at the live site in that copy) and send Frank screenshots. Preview so far: "UrBoard: podgląd strony startowej", slug `6814c15d-ea92-4a2c-8875-523e4a3e9719`, on the account that made it on 8 Dec 2026; on Frank's second account (pogo) the preview is slug `49cba9f4-7a31-4511-870c-bb0acfb5cda6` (11 Dec 2026; its Open buttons go to that account's Claude copy of the board). Republish the one on the account you're on instead of making another.
 
 ## How Frank wants it to look and feel
 
