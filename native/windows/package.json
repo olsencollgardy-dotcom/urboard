@@ -26,17 +26,7 @@
         "nsis",
         "portable"
       ],
-      "icon": "www/icon.ico",
-      "extraFiles": [
-        {
-          "from": "UrBoard.VisualElementsManifest.xml",
-          "to": "UrBoard.VisualElementsManifest.xml"
-        },
-        {
-          "from": "VisualElements",
-          "to": "VisualElements"
-        }
-      ]
+      "icon": "www/icon.ico"
     },
     "nsis": {
       "oneClick": true,

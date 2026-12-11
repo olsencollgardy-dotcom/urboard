@@ -52,17 +52,5 @@ async function open() {
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-// Start tile: UrBoard.VisualElementsManifest.xml next to the .exe gives the pinned tile the same dark plate as other apps' tiles (without it
-// Windows puts the dark icon on a light plate; the manifest is ignored without its two logos). Windows reads that file only when the Start menu shortcut changes, so the first start
-// after installing nudges the shortcut once.
-function nudgeTile() {
-  try {
-    const mf = path.join(path.dirname(process.execPath), 'UrBoard.VisualElementsManifest.xml'), flag = path.join(app.getPath('userData'), 'tile.v');
-    if (!fs.existsSync(mf) || (fs.existsSync(flag) && fs.readFileSync(flag, 'utf8') === '2')) return;
-    const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'UrBoard.lnk');
-    if (fs.existsSync(lnk)) { const t = new Date(); fs.utimesSync(lnk, t, t); }
-    fs.writeFileSync(flag, '2'); // '2': the manifest got its logos, so nudge once more
-  } catch (_) {}
-}
-app.whenReady().then(() => { if (process.platform === 'win32') nudgeTile(); open(); });
+app.whenReady().then(() => open());
 app.on('window-all-closed', () => app.quit());
