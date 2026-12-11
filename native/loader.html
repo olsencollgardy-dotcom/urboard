@@ -7,17 +7,28 @@
 (async () => {
   const V = __V__, K = 'urboard.app', SRC = ['https://raw.githubusercontent.com/olsencollgardy-dotcom/urboard/main/site/', 'https://urboard.netlify.app/'];
   let cur = null; try { cur = JSON.parse(localStorage.getItem(K)) } catch (_) {}
+async function validUpdate75(rec){
+ try{
+  if(!rec||!Number.isSafeInteger(rec.v)||rec.v<=0||typeof rec.html!=='string'||rec.html.length<100000||rec.html.length>12000000||
+    !rec.html.includes('</html>')||!rec.html.includes('const BV='+rec.v+'/*build*/')||!/^[a-f0-9]{64}$/.test(rec.sha256))return false;
+  const bytes=new TextEncoder().encode(rec.html);
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')===rec.sha256
+ }catch(_){return false}
+}
+  if(cur&&!await validUpdate75(cur)){cur=null;try{localStorage.removeItem(K);localStorage.removeItem(K+'.chk')}catch(_){}}
   const open = () => { if (cur && +cur.v > V && typeof cur.html === 'string') { document.open(); document.write(cur.html); document.close() } else location.replace('board.html') };
   // the board itself looks for new versions in the background and notes when it last did (K + '.chk'); if that was in the
   // last 6 hours, what is kept is the newest there is, so open at once instead of waiting for the network
   let chk = 0; try { chk = +localStorage.getItem(K + '.chk') || 0 } catch (_) {}
   const age = Date.now() - chk; if (chk && age >= 0 && age < 6 * 3600e3) return open();
-  const ver = async s => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 3000); try { const j = await (await fetch(s + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: c.signal })).json(); return { s, v: +j.v || 0 } } finally { clearTimeout(tm) } };
+  const ver = async s => { const c = new AbortController(), tm = setTimeout(() => c.abort(), 3000); try { const j = await (await fetch(s + 'version.json?t=' + Date.now(), { cache: 'no-store', signal: c.signal })).json(); if(!Number.isSafeInteger(j.v)||!/^[a-f0-9]{64}$/.test(j.sha256))throw 0;return { s, v: j.v, sha256:j.sha256 } } finally { clearTimeout(tm) } };
   try {
     const best = (await Promise.allSettled(SRC.map(ver))).filter(r => r.status === 'fulfilled').map(r => r.value).sort((a, b) => b.v - a.v)[0];
     if (best && best.v > V && (!cur || +cur.v < best.v)) {
-      const html = await (await fetch(best.s + 'urboard.html?t=' + Date.now(), { cache: 'no-store' })).text();
-      if (html.length > 100000 && html.includes('</html>')) { cur = { v: best.v, html }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
+      const c = new AbortController(), timer = setTimeout(()=>c.abort(),8000);
+      let html;
+      try{const response=await fetch(best.s + 'urboard.html?t=' + Date.now(), { cache:'no-store',signal:c.signal });if(!response.ok)throw 0;html=await response.text()}finally{clearTimeout(timer)}
+      if (!await validUpdate75({...best,html})) throw 0; { cur = { v: best.v, html, sha256:best.sha256 }; try { localStorage.setItem(K, JSON.stringify(cur)) } catch (_) {} }
     }
     if (best) try { localStorage.setItem(K + '.chk', String(Date.now())) } catch (_) {}
   } catch (_) {}

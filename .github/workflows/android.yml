@@ -27,6 +27,7 @@ jobs:
           npx cap add android
           npx @capacitor/assets generate --android || echo "icons: kept the default ones"
           cp -r res/. android/app/src/main/res/
+          python3 install-widgets.py
           # reminders at their exact minute: without these Android only allows inexact alarms (they can come minutes late),
           # and its "Alarms and reminders" switch stays greyed out. USE_EXACT_ALARM is granted at install on Android 13+
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>#' android/app/src/main/AndroidManifest.xml

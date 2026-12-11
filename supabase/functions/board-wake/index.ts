@@ -1,8 +1,5 @@
-// UrBoard: wakes Claude for a question asked in the phone/PC app while no board is open in Claude,
-// or for a new event that waits for Claude to add it to Google Calendar ({kind: 'events'}).
-// Only allowed logins (board_members) can use it. The scheduled task's Fire URL and token stay here
-// as secrets (ROUTINE_FIRE_URL, ROUTINE_FIRE_TOKEN) and never reach the app. The question itself is not
-// sent from here: the woken Claude session reads the waiting turn from board_docs.
+// UrBoard. Only authenticated board members can start a routine.
+// New questions use a dedicated, future-only routine. Never fall back to the legacy chat queue.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -23,20 +20,26 @@ Deno.serve(async (req) => {
   if (error || member !== true) return out({ code: "not_member", msg: "This login isn't allowed." }, 403);
   let body: { probe?: boolean; thread?: unknown; kind?: unknown } = {};
   try { body = await req.json(); } catch { return out({ code: "bad_request" }, 400); }
-  const tok = Deno.env.get("ROUTINE_FIRE_TOKEN") ?? "";
-  let url: URL | null = null;
-  try { url = new URL(Deno.env.get("ROUTINE_FIRE_URL") ?? ""); } catch { url = null; }
-  // the token is only ever sent to the task's own Fire URL at Anthropic
-  if (!tok || !url || url.protocol !== "https:" || url.hostname !== "api.anthropic.com" || !/^\/v1\/claude_code\/routines\/[\w-]+\/fire$/.test(url.pathname)) {
-    return out({ code: "not_set", msg: "Add ROUTINE_FIRE_URL and ROUTINE_FIRE_TOKEN in Supabase: Edge Functions, Secrets." }, 503);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return out({ code: "bad_request" }, 400);
+  const calendar = body.kind === "events";
+  const tok = Deno.env.get(calendar ? "ROUTINE_FIRE_TOKEN" : "URBOARD_ANDROID_TOKEN")?.trim() || "";
+  const endpoint = calendar ? Deno.env.get("ROUTINE_FIRE_URL") || "" :
+    "https://api.anthropic.com/v1/claude_code/routines/trig_01CtfkrBH8zrYbdyxEiL4fhK/fire";
+  if (!tok || !/^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[\w-]+\/fire$/.test(endpoint)) {
+    return out({ code: "not_set" }, 503);
   }
-  if (body.probe) return out({ ok: true });
-  const thread = String(body.thread ?? "").replace(/[^\w-]/g, "").slice(0, 60);
-  const r = await fetch(url, {
-    method: "POST",
+  if (body.probe === true) return out({ ok: true });
+  if (calendar) {
+    // The old Calendar routine also reads pending questions. Safeguard any waiting turns.
+    const { data: waiting, error: failed } = await sb.from("board_docs").select("id")
+      .eq("coll", "chat").contains("data", { turns: [["wait"]] }).limit(1);
+    if (failed || !waiting || waiting.length) return out({ code: "queue_protected" }, 409);
+  }
+  const r = await fetch(endpoint, {
+    method: "POST", redirect: "error",
     headers: { Authorization: "Bearer " + tok, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "content-type": "application/json" },
-    body: JSON.stringify({ text: body.kind === "events" ? "An event in UrBoard waits to be added to Google Calendar." : "A question is waiting in UrBoard" + (thread ? " (chat thread " + thread + ")" : "") + ". Answer every waiting turn." }),
+    body: JSON.stringify({ text: calendar ? "An event in UrBoard waits to be added to Google Calendar." : "Check the new-only queue using the saved instructions." }),
   });
-  if (!r.ok) return out({ code: r.status === 429 ? "rate_limited" : "upstream_error", msg: String(r.status) }, 502);
+  if (!r.ok) return out({ code: r.status === 429 ? "rate_limited" : "upstream_error" }, 502);
   return out({ ok: true });
 });

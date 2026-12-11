@@ -16,7 +16,8 @@ def _tabbed(fn):
 for _n in ('click', 'fill', 'press', 'select_option', 'set_input_files', 'get_attribute', 'is_disabled'):
     setattr(Page, _n, _tabbed(getattr(Page, _n)))
 
-PAGE = 'file://' + _B
+from pathlib import Path
+PAGE = Path(_B).as_uri()
 S3 = json.load(open(_T + '/seed3.json')); S4 = json.load(open(_T + '/seed4.json'))
 items = json.load(open(_T + '/seed.json')) + S3['items']
 for it in items: it['k'] = S4['k'][it['id']]
@@ -66,7 +67,7 @@ import re, subprocess
 SRC = open(_B, encoding='utf-8').read()
 JS = '\n'.join(re.findall(r'<script>(.*?)</script>', SRC, re.S))
 PLSRC = re.search(r'const PL=(\{.*?\});\nconst esc', JS, re.S).group(1)
-PLK = set(json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(Object.keys(' + PLSRC + ')))'], capture_output=True, text=True).stdout))
+PLK = set(json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(Object.keys(' + PLSRC + ')))', capture_output=True, text=True).stdout))
 def first_arg(s, i):
     d, j, q = 0, i + 1, None
     while j < len(s):
@@ -97,10 +98,10 @@ def check(name, cond, extra=''):
     if not cond: fails.append(name)
 
 LKSRC = re.search(r'const LOOKS=(\[.*?\]),LGRP=', JS, re.S).group(1)
-LKROWS = json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(' + LKSRC + '))'], capture_output=True, text=True).stdout)
+LKROWS = json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(' + LKSRC + '))', capture_output=True, text=True).stdout)
 for row in LKROWS: KEYS |= {row[1], row[2]}
 KEYS |= set(re.findall(r"\['[a-z]','([^']+)'\]", re.search(r'LGRP=(\[.*?\]);', JS).group(1)))
-KEYS |= {r[0] for r in json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(' + re.search(r'const THEMES=(\[.*?\]);', JS).group(1) + '))'], capture_output=True, text=True).stdout)}
+KEYS |= {r[0] for r in json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(' + re.search(r'const THEMES=(\[.*?\]);', JS).group(1) + '))', capture_output=True, text=True).stdout)}
 miss = sorted(k for k in KEYS if k and k not in PLK)
 check(f'every UI string has Polish ({len(KEYS)} strings)', len(KEYS) > 250 and not miss, ' | '.join(miss))
 
@@ -184,7 +185,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
     # ---- Week
     click('#tabsTop [data-view="cal"]', wait=200)
-    check('calendar headline', h1() == 'Check 3', h1())
+    check('calendar headline', h1() == 'Calendar' and 'To check · 3' in pg.inner_text('#sub'), h1())
     check('calendar month grid with today', pg.locator('#cgrid .cd').count() >= 28 and pg.locator('#cgrid .cd.td').count() == 1 and 'December' in pg.inner_text('#calM'))
     click('#evAdd', wait=150)
     pg.fill('#sh [name="t"]', 'Kolos analiza'); pg.fill('#sh [name="d"]', '2026-12-10'); pg.fill('#sh [name="at"]', '08:00'); pg.fill('#sh [name="end"]', '09:30'); pg.fill('#sh [name="loc"]', 'Aula A')
@@ -211,13 +212,13 @@ with sync_playwright() as p:
     pg.screenshot(path=_O + '/cal_light.png', full_page=True)
     # ---- Board
     click('#tabsTop [data-view="board"]', wait=200)
-    check('board headline', h1() == 'Focus 3/3 · Follow up 3', h1())
+    check('board headline', h1() == 'Tasks' and 'Focus 3/3 · Follow up 3' in pg.inner_text('#sub'), h1())
     cmd('buy szampon !now'); check('buy command', 'szampon' in pg.inner_text('#buy'))
     click('[data-x="s8"]'); click('[data-ia="lane"][data-v="later"][data-id="s8"]')
     check('one tap priority change', doc('items', 's8')['lane'] == 'later')
     click('[data-x="s10"]'); click('[data-ia="hide1"][data-id="s10"]')
     check('hide for a day', doc('items', 's10')['snz'] == '2026-12-07' and 'Holowanie' not in pg.inner_text('#next'))
-    click('[data-hid="1"]'); check('reveal hidden', 'Holowanie' in pg.inner_text('#next'))
+    click('[data-do89=open]'); click('[data-hid="1"]'); check('reveal hidden', 'Holowanie' in pg.inner_text('#next'))
     click('[data-x="s10"]'); click('[data-ia="unhide"][data-id="s10"]'); click('[data-hid="1"]') if pg.locator('[data-hid="1"]').count() else None
     check('show again', doc('items', 's10')['snz'] == '')
     click('[data-x="s11"]'); click('[data-ia="up"][data-id="s11"]')
@@ -524,6 +525,11 @@ with sync_playwright() as p:
     check('corner clip: same place and size after reload (kept on this device)', sk.is_visible('#clip img') and R() == saved, f'{saved} {R()}')
     sk.set_input_files('#clipF', f'{A}/loop.webm'); sk.wait_for_timeout(900)
     check('corner clip: video plays muted', sk.evaluate("(() => { const v = document.querySelector('#clip video'); return !!v && v.muted && !v.paused })()"))
+    check('corner clip: minimize visible before tap', sk.is_visible('#clip .park71'))
+    tap()
+    sk.click('#clip .park71')
+    check('corner clip: minimize with controls open', sk.is_hidden('#clip') and sk.is_visible('#clipDock71'))
+    sk.click('[data-unpark71]')
     tap(); sk.click('#clip [data-cc="play"]'); sk.wait_for_timeout(150)
     check('corner clip: pause button', sk.evaluate("document.querySelector('#clip video').paused") and 'paused' in sk.get_attribute('#clip', 'class').split())
     sk.click('#viewB'); sk.wait_for_timeout(100); sk.click('#setD #clipOff'); sk.wait_for_timeout(200)
@@ -1510,7 +1516,7 @@ with sync_playwright() as p:
     # ---- v32: Clean mode first, what it pauses hidden; Dev tab only for Frank's copies; request history folded; languages; header; sliding segments
     v2 = mk(b.new_context(viewport={'width': 1180, 'height': 860}), MOCK); v2.click('#setB'); v2.wait_for_timeout(150)
     check('v32: Clean mode is the first thing in General', v2.evaluate("document.querySelector('#setD [data-pane=\"gen\"] h3').firstChild.textContent") == 'Clean mode')
-    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,rem,media,more,help,news,dev')
+    check('v32: sections in Claude, Profile first, Dev last', v2.evaluate("[...document.querySelectorAll('#setD [data-stab]')].map(b => b.dataset.stab).join()") == 'prof,sync,hist,gen,look,media,rem,more,help,news,dev')
     v2.bring_to_front()
     sl = v2.evaluate("""() => new Promise(r => { const mo = new MutationObserver(() => { if (document.querySelector('#setD .segth')) { mo.disconnect(); r(true) } }); mo.observe(document.getElementById('setD'), { childList: true, subtree: true });
       document.querySelector('#setD [data-set="det"][data-v="full"]').click(); setTimeout(() => { mo.disconnect(); r(false) }, 1500) })""")
@@ -1520,7 +1526,16 @@ with sync_playwright() as p:
     v2.click('#setD [data-clean="1"]'); v2.wait_for_timeout(300)
     g = v2.inner_text('#setD [data-pane="gen"]')
     check('v32 clean mode: the assistant leaves General; Motion stays, in Look (v60)', v2.locator('#setD [data-pane="gen"] [data-set="motion"]').count() == 0 and v2.locator('#setD [data-pane="look"] [data-set="motion"]').count() == 3 and v2.locator('#setD [data-set="astWho"]').count() == 0 and 'Detail' in g)
-    check('v32 clean mode: Look keeps only light/dark and says why', v2.locator('#setD [data-theme]').count() == 0 and v2.locator('#setD [data-skin]').count() == 0 and v2.locator('#setD [data-set="mode"]').count() == 3 and 'paused in Clean mode' in v2.evaluate("document.querySelector('#setD [data-pane=\"look\"]').textContent"))
+    look_pane = '#setD [data-pane="look"] '
+    check('Clean mode: Look offers presets and both switch positions',
+          v2.locator(look_pane + '[data-theme]').count() == 6 and v2.locator(look_pane + '[data-clean]').count() == 2)
+    v2.click(look_pane + '[data-theme="1"]')
+    check('Clean mode: Candy Pop Black keeps distractions hidden',
+          v2.evaluate("document.documentElement.matches('.clean[data-look=pop]')") and v2.is_hidden('#popdots'))
+    v2.click(look_pane + '[data-clean=""]')
+    check('Clean mode off restores the regular skin', v2.evaluate("window.__cols.meta.get('settings').skin") == 'classic')
+    v2.click(look_pane + '[data-clean="1"]')
+    check('Clean mode remembers its theme', v2.get_attribute(look_pane + '[data-theme="1"]', 'aria-pressed') == 'true')
     check('v32 clean mode: no background or corner-clip options, no music', v2.locator('#setD #ubgPick').count() == 0 and v2.locator('#setD #clipPick').count() == 0 and v2.locator('#setD #musOn').count() == 0 and 'hidden in Clean mode' in v2.evaluate("document.querySelector('#setD [data-pane=\"media\"]').textContent"))
     v2.click('#setD [data-clean=""]'); v2.wait_for_timeout(300)
     check('v32 clean mode off: they’re all back', v2.locator('#setD [data-set="motion"]').count() == 3 and v2.locator('#setD [data-theme]').count() > 0 and v2.locator('#setD #clipPick').count() == 1)
@@ -1592,11 +1607,13 @@ with sync_playwright() as p:
     check('v31 feel bar: moving it saves today’s value (synced like any setting)', fs_ == {'d': TD, 'v': 40}, str(fs_))
     nt = fe.inner_text('#nowv')
     check('v31 feel bar: a light day keeps fewer things, the rest under “If you feel like more”', 'If you feel like more' in nt and 'Light day:' in fe.inner_text('#feelC'), fe.inner_text('#feelC'))
-    check('v31 feel bar: kept things show their shorter version (“15 of 20 min”)', ' of 20 min' in nt or ' of 30 min' in nt, nt[:400])
+    displayed = fe.inner_text('#nowv > .blk .tm')
+    minutes = re.search(r'(\d+) of (\d+) min', displayed)
+    check('v31 feel bar: the suggested task shows its exact 40% energy duration', bool(minutes) and int(minutes[1]) == max(5, 5*round(int(minutes[2]) * .4**.5 / 5)) < int(minutes[2]), displayed)
     b0 = fe.evaluate("(() => { const e = document.querySelector('#nowv > .blk [data-bdone]') || document.querySelector('#nowv .blk [data-bdone]'); return e && e.dataset.bdone })()")
     fe.click(f'#nowv [data-bdone="{b0}"]'); fe.wait_for_timeout(300)
     bb = [x for x in fe.evaluate("window.__cols.plan.get('2026-12-06').blocks") if x['id'] == b0][0]
-    check('v31 feel bar: ticking the short version counts what was done (and remembers the full length)', bb['done'] and +bb['min'] < +bb['full'], str(bb))
+    check('v31 feel bar: ticking the short version counts what was done (and remembers the full length)', bb['done'] and bool(minutes) and int(minutes[1]) == +bb['min'] < +bb['full'] == int(minutes[2]), str(bb))
     fe.evaluate("id => document.querySelector('#nowv [data-bdone=\"' + id + '\"]').click()", b0); fe.wait_for_timeout(300)
     bb = [x for x in fe.evaluate("window.__cols.plan.get('2026-12-06').blocks") if x['id'] == b0][0]
     check('v31 feel bar: un-ticking gives the full length back', not bb['done'] and 'full' not in bb and +bb['min'] >= 15, str(bb))
@@ -1819,7 +1836,7 @@ with sync_playwright() as p:
     hb = {k: sp.locator(k).bounding_box() for k in ('#setB', '#viewB', '.top>.date')}
     check('v38 phone header: profile and theme on the left, date and sync on the right', hb['#setB']['x'] < hb['#viewB']['x'] < hb['.top>.date']['x'] and hb['.top>.date']['x'] + hb['.top>.date']['width'] > 330, str(hb))
     sp.click('#setB'); sp.wait_for_timeout(400)
-    check('v38 settings like Claude: big title, account card with the name on top, then Account and App groups', sp.is_visible('#setD .sbig') and sp.inner_text('#setD .sbig') == 'Settings' and sp.is_visible('#setD .sacct') and [x.strip() for x in sp.evaluate("[...document.querySelectorAll('#setD .sgl')].map(x => x.textContent)")][:2] == ['Account', 'App'])
+    check('v38 settings like Claude: big title, account card with the name on top, then Account and Preferences groups', sp.is_visible('#setD .sbig') and sp.inner_text('#setD .sbig') == 'Settings' and sp.is_visible('#setD .sacct') and [x.strip() for x in sp.evaluate("[...document.querySelectorAll('#setD .sgl')].map(x => x.textContent)")][:2] == ['Account', 'Preferences'])
     check('v38 settings: Cloud sits right under the profile, rows show a value (language, skin, on/off)', sp.evaluate("[...document.querySelectorAll('#setD .sgrp [data-stab]')].map(b => b.dataset.stab).slice(0, 2).join()") == 'sync,hist' and 'English' in sp.inner_text('#setD [data-stab="gen"]') and sp.inner_text('#setD [data-stab="sync"] .sv') in ('On', 'Off'))
     check('v38 settings: with no name yet, the card just says Name (no e-mail or status under it)', sp.inner_text('#setD .sacct .sl') == 'Name' and sp.inner_text('#setD .sacct').strip() == 'Name')
     check('v39 settings: Cloud shows On with a green light or Off with a red one', sp.locator('#setD [data-stab="sync"] .sv .sdot').count() == 1 and sp.inner_text('#setD [data-stab="sync"] .sv').strip() in ('On', 'Off'))
@@ -2139,9 +2156,12 @@ with sync_playwright() as p:
     check('v50 lighter effects page no errors', not lw.errs, '; '.join(lw.errs))
     # Android: a newer board is fetched in the background and kept where the app start looks, with a Restart offer
     import re as _re
-    _site = PAGE.split('#')[0].replace('board.html', 'site/urboard.html'); _bv = int(_re.search(r'const BV=(\d+)/\*build\*/', open(_site.replace('file://', ''), encoding='utf-8').read()).group(1))
+    _site = PAGE.split('#')[0].replace('board.html', 'site/urboard.html'); _bv = int(_re.search(r'const BV=(\d+)/\*build\*/', open(_os.path.join(_T, '..', 'site', 'urboard.html'), encoding='utf-8').read()).group(1))
     uctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
-    uctx.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"v": %d}' % (_bv + 50)) if 'version.json' in r.request.url else r.fulfill(status=200, content_type='text/html', body='<html>' + 'x' * 120000 + 'const BV=%d/*build*/</html>' % (_bv + 50)))
+    import hashlib
+    upd_fixture = '<html>' + 'x' * 120000 + 'const BV=%d/*build*/</html>' % (_bv + 50)
+    upd_info = {'v': _bv + 50, 'sha256': hashlib.sha256(upd_fixture.encode()).hexdigest()}
+    uctx.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(json=upd_info) if 'version.json' in r.request.url else r.fulfill(status=200, content_type='text/html', body=upd_fixture))
     uctx.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
     up = mk(uctx, "window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'SpeechRecognition', methods: []}], nativeCallback: () => 'x', nativePromise: () => Promise.resolve({}) }", url=_site + '#today'); up.wait_for_timeout(500)
     up.evaluate("window.__preUpdate()"); up.wait_for_timeout(1200)
@@ -2174,7 +2194,7 @@ with sync_playwright() as p:
     pkx.fill('#q', 'kolos z fizyki'); pkx.press('#q', 'Enter'); pkx.wait_for_timeout(300); pkx.fill('#q', 'posprzątać biurko'); pkx.press('#q', 'Enter'); pkx.wait_for_timeout(400)
     check('v51 an empty hour offers Pick for me', pkx.is_visible('#nowv [data-pick]'))
     pkx.click('#nowv [data-pick]'); pkx.wait_for_timeout(700)
-    check('v51 Pick for me puts an open task on now, and says which', 'Lock in: kolos z fizyki' in pkx.inner_text('#nowv') and 'Now: kolos z fizyki' in pkx.inner_text('#toast'))
+    check('v51 Pick for me puts an open task on now, and says which', (pkx.get_attribute('#nowv [data-lock]', 'aria-label') if pkx.locator('#nowv [data-lock]').count() else None) == 'Lock in: kolos z fizyki' and 'kolos z fizyki' in pkx.inner_text('#nowv') and 'Now: kolos z fizyki' in pkx.inner_text('#toast'))
     check('v51 pick page no errors', not pkx.errs, '; '.join(pkx.errs))
     # your background: move it left–right / up–down, or let it slide with the tabs; Settings goes see-through while a slider is held
     bgx = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); bgx.wait_for_timeout(400)
@@ -2211,7 +2231,7 @@ with sync_playwright() as p:
     check('v51 toast: a long message uses the screen width and shows two lines, nothing peeking out', tb['width'] > 330 and 30 < sp['height'] < 46 and stx.evaluate("(()=>{const s=document.querySelector('#toast span');return s.scrollHeight>s.clientHeight})()"), f"{tb} {sp}")
     stx.evaluate("setS({lang: 'pl'})"); stx.wait_for_timeout(200)
     check('v51 header status follows a language switch at once', stx.inner_text('#st') == 'tylko ta przeglądarka', stx.inner_text('#st'))
-    stx.locator('#welc button').nth(1).click(); stx.wait_for_timeout(700)
+    stx.locator('#welc [data-welc="sample"]').click(); stx.wait_for_timeout(700)
     check('v51 the Lock-in button stays on one line on a phone', stx.locator('#nowv [data-lock]').count() == 1 and stx.locator('#nowv [data-lock]').bounding_box()['height'] < 50)
     stx.evaluate("setS({lang: 'en'})")
     # reminders on, but Android notifications for UrBoard off: say so and ask, instead of failing quietly
@@ -2245,7 +2265,7 @@ with sync_playwright() as p:
       if (hold) return getComputedStyle(document.documentElement).getPropertyValue('--ubx') || document.documentElement.style.getPropertyValue('--ubx'); fire('touchend', x1, y1); return '' }'''
     cur = lambda pg: pg.evaluate("(document.querySelector('#tabsBot [aria-current=page]') || {}).dataset.view")
     sw = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); sw.bring_to_front(); sw.wait_for_timeout(500)
-    sw.locator('#welc button').nth(1).click(); sw.wait_for_timeout(600)
+    sw.locator('#welc [data-welc="sample"]').click(); sw.wait_for_timeout(600)
     sw.evaluate(SWJ, [300, 600, 90, 610, '', 0]); sw.wait_for_timeout(400)
     check('v52 swipe: right → left on the page goes to the next tab', cur(sw) == 'cal', cur(sw))
     sw.evaluate(SWJ, [90, 600, 300, 600, '', 0]); sw.wait_for_timeout(400)
@@ -2255,6 +2275,7 @@ with sync_playwright() as p:
     sw.evaluate(SWJ, [300, 400, 220, 640, '', 0]); sw.wait_for_timeout(300)
     check('v52 swipe: a mostly up-down move scrolls and does not change tabs', cur(sw) == 'today', cur(sw))
     sw.evaluate("go('board')"); sw.wait_for_timeout(400)
+    sw.click('[data-do89=open]'); sw.wait_for_timeout(175)
     chips = sw.evaluate("(() => { const n = [...document.querySelectorAll('#v-board *')].find(e => e.scrollWidth > e.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowX)); if (!n) return null; n.id = n.id || 'swChips'; return '#' + n.id })()")
     if chips:
         bb = sw.locator(chips).bounding_box(); sw.evaluate(SWJ, [300, bb['y'] + bb['height'] / 2, 80, bb['y'] + bb['height'] / 2, chips, 0]); sw.wait_for_timeout(300)
@@ -2285,7 +2306,7 @@ with sync_playwright() as p:
     TEND = '''(a) => { const el = document.elementFromPoint(a[0], a[1]) || document.body, t = new Touch({identifier: 9, target: el, clientX: a[0], clientY: a[1]}); el.dispatchEvent(new TouchEvent('touchend', {bubbles: true, touches: [], changedTouches: [t]})) }'''
     GEO = "() => { const r = id => document.getElementById(id).getBoundingClientRect(); return {cal: r('v-cal').left, calTop: r('v-cal').top, today: r('v-today').left, hid: document.getElementById('v-cal').hidden, pgn: [...document.querySelectorAll('.view.pgn')].map(e => e.id), op: +getComputedStyle(document.getElementById('h')).opacity, h: document.getElementById('h').textContent} }"
     sv = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); sv.bring_to_front(); sv.wait_for_timeout(500)
-    sv.locator('#welc button').nth(1).click(); sv.wait_for_timeout(2600)
+    sv.locator('#welc [data-welc="sample"]').click(); sv.wait_for_timeout(2600)
     h0 = sv.evaluate("document.getElementById('h').textContent")
     sv.evaluate(SWP, [[[320, 600], [300, 600], [250, 601], [200, 602], [150, 602]], False]); g = sv.evaluate(GEO)
     check('v57 swipe: the page follows the finger and the next tab comes in beside it', not g['hid'] and g['pgn'] == ['v-cal'] and abs(g['today'] + 156) < 3 and abs(g['cal'] - 234) < 3, str(g))
@@ -2376,7 +2397,7 @@ with sync_playwright() as p:
             mc.evaluate("put('meta', 'mcp', {at: new Date(Date.now() - 5 * 60e3).toISOString(), via: 'claude'})"); mc.wait_for_timeout(400)
             mc.evaluate("renderSettings()"); mc.wait_for_timeout(300)
             card = mc.inner_text('#setD [data-pane=prof] .mcp')
-            check('v53 Claude app card: after Claude used the board, it says Connected and when, steps folded', 'Connected. Claude last used your board' in card and mc.locator('#setD .mcp details.mcpd').count() == 1 and not mc.evaluate("document.querySelector('#setD .mcp details.mcpd').open"), card[:300])
+            check('v53 Claude app card: after Claude used the board, it says Connected and when, steps folded', 'Board connection last used' in card and mc.locator('#setD .mcp details.mcpd').count() == 1 and not mc.evaluate("document.querySelector('#setD .mcp details.mcpd').open"), card[:300])
         check('v53 Claude app card page no errors' + (' (ready)' if ready else ''), not mc.errs, '; '.join(mc.errs))
         mc.context.close()
     # v54 close the day: at night, tick what got done and send the rest to tomorrow or Later; a task pushed again and again goes to Later
@@ -2396,7 +2417,7 @@ with sync_playwright() as p:
     ev.evaluate("(() => { const L = [...window.__cols.items].filter(([k, v]) => v.lane === 'now'); const [a, b2] = [L[0], L[1]]; put('items', b2[0], {...b2[1], mv: 2}); put('items', 'iold1', {n: 901, t: 'Overdue test item', k: 'Overdue test item', lane: 'next', d: '2026-12-04', step: '', note: '', since: '', done: ''}) })()"); ev.wait_for_timeout(500)
     ev.evaluate("go('today')"); ev.wait_for_timeout(300)
     btn = ev.locator('#nowv [data-wrap]')
-    check('v54 close the day: in the evening, with things left, Now offers it with the count', btn.count() == 1 and 'Close the day' in btn.inner_text() and 'left' in btn.inner_text(), btn.inner_text() if btn.count() else '')
+    check('v54 close the day: in the evening, with things left, Now offers it with the count', btn.count() == 1 and 'Close the day' in btn.inner_text() and '(4 left)' in btn.text_content(), btn.inner_text() if btn.count() else '')
     btn.click(); ev.wait_for_timeout(400)
     rows = ev.evaluate("[...document.querySelectorAll('#sh .wrl li')].map(li => [li.dataset.wr, li.querySelector('[data-wv][aria-pressed=true]').dataset.wv, !!li.querySelector('.wmv')])")
     nows = ev.evaluate("[...window.__cols.items].filter(([k, v]) => v.lane === 'now').map(([k]) => k)")
@@ -2675,8 +2696,10 @@ with sync_playwright() as p:
     _hits = []
     def _route(r):
         _hits.append(r.request.url)
-        if 'version.json' in r.request.url: return r.fulfill(status=200, content_type='application/json', body='{"v": 1010}')
-        return r.fulfill(status=200, content_type='text/html', body='<html><body>NEWBOARD ' + 'x' * 110000 + '</body></html>')
+        import hashlib
+        response = '<html><body>NEWBOARD ' + 'x' * 110000 + 'const BV=1010/*build*/</body></html>'
+        if 'version.json' in r.request.url: return r.fulfill(json={'v':1010,'sha256':hashlib.sha256(response.encode()).hexdigest()})
+        return r.fulfill(status=200, content_type='text/html', body=response)
     def _app(r):
         u = r.request.url
         if u.endswith('/board.html'): return r.fulfill(status=200, content_type='text/html', body='<html><body>BUILTIN</body></html>')
@@ -2706,7 +2729,7 @@ with sync_playwright() as p:
     check('v48 phone: a long title shrinks a little, but stays readable', 22 <= pp.evaluate("(() => { document.querySelector('#tabsBot [data-view=board]').click(); return parseFloat(getComputedStyle(document.querySelector('#h')).fontSize) })()") <= 30)
     check('v48 language set by sync: the Record button is renamed too', pp.inner_text('#noteMic').strip() == 'Nagraj', pp.inner_text('#noteMic'))
     pp.click('#tabsBot [data-view="today"]'); pp.wait_for_timeout(250)
-    check('v48 phone: the Now / Whole day switch is as wide as the cards', pp.evaluate("document.querySelector('#tmode').offsetWidth === document.querySelector('#v-today .card:not([hidden])').offsetWidth"))
+    check('v48 phone: the day navigation is as wide as the cards', pp.evaluate("document.querySelector('.daynav87').offsetWidth === document.querySelector('#v-today .card:not([hidden])').offsetWidth"))
     pp.click('#tabsBot [data-view="board"]'); pp.wait_for_timeout(250)
     check('v48 tasks: folded sections keep their arrow at the right edge (Deleted like For later)', pp.evaluate("(() => { const r = k => Math.round(document.querySelector('[data-minb=' + k + ']').getBoundingClientRect().right); return r('trash') === r('ilat') && r('done') === r('ilat') })()"))
     pp.click('#tabsBot [data-view="today"]'); pp.click('#askB'); pp.wait_for_timeout(400)
@@ -2858,6 +2881,186 @@ with sync_playwright() as p:
     ce8.click('#nowv [data-wrapx]'); ce8.wait_for_timeout(500)
     check('v61 close the day: the x hides it for today (and the week comes next)', ce8.locator('#nowv [data-wrap]').count() == 0 and ST(ce8).get('wrapd') == '2026-12-06' and 'Hidden for today' in ce8.inner_text('#toast') and ce8.locator('#nowv [data-weekr]').count() == 1)
     check('v58 close the day page no errors', not ce8.errs, '; '.join(ce8.errs)); ce8.context.close()
+    # ---- v64: easier starts and checkpoints
+    soft = p8(7, 10, 0, {'lastd':'2026-12-06','dayp':'2026-12-07','lang':'pl'})
+    soft.evaluate("""() => {
+      for(const [id,title,m] of [['short','Kwiaty',2],['long','Prezentacja',60]])put('items',id,{t:title,k:title,lane:'now',min:m,step:id==='long'?'Otwórz pierwszy slajd':'Podlej miętę'});
+      put('plan','2026-12-07',{date:'2026-12-07',hours:4,blocks:[{id:'long',ref:'long',kind:'task',t:'Prezentacja',win:'any',min:60,done:false}]})
+    }""")
+    soft.wait_for_timeout(450)
+    check('primary two minute action',soft.is_visible('#nowv .blue[data-lock2]'))
+    soft.click('[data-ease]')
+    check('gentle start shows a concrete step','Otwórz pierwszy slajd' in soft.inner_text('#ubEase'))
+    check('shorter suggestion picks two minutes',soft.get_attribute('#ubEase [data-alt]','data-alt')=='short')
+    soft.click('[data-tiny]')
+    check('focus carries the next action',soft.inner_text('#fCue')=='Otwórz pierwszy slajd')
+    soft.clock.fast_forward(61000);soft.wait_for_timeout(600)
+    check('one minute tiny start',soft.is_visible('#fMore') and 'Minuta' in soft.inner_text('#fs'))
+    soft.click('#fExit');soft.click('[data-lock2]');soft.wait_for_timeout(200)
+    soft.clock.fast_forward(61000);soft.wait_for_timeout(600)
+    check('flower grows',soft.get_attribute('#fPlant','data-stage')=='2')
+    soft.click('#fPause');soft.clock.fast_forward(65000);soft.wait_for_timeout(600)
+    check('pause freezes flower',soft.get_attribute('#fPlant','data-stage')=='2')
+    soft.fill('#fNext','Narysuj wykres');soft.click('#fStop');soft.wait_for_timeout(400)
+    check('checkpoint saved without completion',soft.evaluate("window.__cols.items.get('long').step==='Narysuj wykres' && !window.__cols.plan.get('2026-12-07').blocks[0].done"))
+    soft.click('#nowv [data-lock]');soft.wait_for_timeout(200)
+    check('long focus resumes from checkpoint',soft.inner_text('#fCue')=='Narysuj wykres')
+    soft.click('#fPause');soft.fill('#fNext','Podpisz osie');soft.click('#fStop');soft.wait_for_timeout(400)
+    check('long focus saves next step',soft.evaluate("window.__cols.items.get('long').step==='Podpisz osie'"))
+    soft.evaluate("setS({backd:'2026-12-07',motion:'off'})");soft.wait_for_timeout(400)
+    soft.click('[data-back="one"]');soft.wait_for_timeout(400)
+    check('comeback really starts shortest task',soft.is_visible('#focus') and soft.inner_text('#fk')=='Kwiaty',soft.inner_text('#fk'))
+    soft.clock.fast_forward(121000);soft.wait_for_timeout(600)
+    check('bloom works with motion off',soft.get_attribute('#fPlant','data-stage')=='4' and not soft.evaluate("document.getElementById('fPlant').getAnimations({subtree:true}).length"))
+    check('no horizontal overflow',soft.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    check('no errors in softer starts',not soft.errs,str(soft.errs))
+    soft.click('#fExit')
+    soft.evaluate("openSettings();setTab('prof')");soft.wait_for_timeout(350)
+    soft.click('#setD .ubConnect summary')
+    check('ChatGPT setup points to the shared board',soft.inner_text('#setD .ubConnect code').endswith('/functions/v1/board-mcp') and soft.get_attribute('#setD .ubConnect a','href')=='https://chatgpt.com/plugins')
+    soft.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.__gptLink=t},configurable:true})")
+    soft.click('#gptCopy');soft.wait_for_timeout(150)
+    check('copy includes the server URL only',soft.evaluate("window.__gptLink===document.querySelector('#setD .ubConnect code').textContent"))
+    check('settings page has no errors',not soft.errs,str(soft.errs))
+    soft.context.close()
+    # ---- v65: one action, workspace, resumption, local garden and available time
+    u = p8(7, 10, 0, {'lastd':'2026-12-06','dayp':'2026-12-07','lang':'pl'})
+    u.set_default_timeout(4300)
+    u.evaluate("""() => {
+      for(const [id,title,m] of [['u1','Prezentacja',60],['u2','Notatki',5]])
+        put('items',id,{t:title,k:title,lane:'now',min:m,step:''});
+      window.v65Plan=(ids)=>put('plan','2026-12-07',{date:'2026-12-07',hours:4,blocks:ids.map((entry)=>{
+        const id=typeof entry==='string'?entry:entry.id;
+        return {id,ref:id,kind:'task',t:id,min:id==='u1'?60:5,win:'any',done:false,...(typeof entry==='string'?{}:entry)}})});
+      v65Plan(['u1','u2'])
+    }""")
+    u.wait_for_timeout(500)
+    hero = lambda: u.locator('#nowv > .blk').first.get_attribute('data-blk')
+    def staged(code):
+        u.evaluate(code);u.wait_for_timeout(500)
+    check('v65 one clear action before timer',u.locator('#nowv > .blk').count()==1 and hero()=='u1' and 'slajdy' in u.inner_text('.ubCue') and not u.locator('.nowhd .w').count())
+    u.screenshot(path=_O+'/v65-mobile.png')
+    u.click('[data-ubset]')
+    u.fill('#ubURL','http://example.org');u.click('#ubSave')
+    check('v65 only HTTPS links',u.is_visible('#ubErr'))
+    u.fill('#ubURL','https://example.org/a');u.click('#ubSave')
+    u.evaluate("window.open=(...args)=>{window.v65opened=args}")
+    u.click('[data-ubopen]')
+    check('v65 explicit shortcut',u.evaluate("v65opened[0]==='https://example.org/a' && v65opened[2].includes('noopener')"))
+    u.evaluate("window.v65opened=null")
+    u.click('[data-lock2]');u.wait_for_timeout(240)
+    check('v66 one tap opens assigned project and focus',u.is_visible('#focus') and u.evaluate("v65opened?.[0]==='https://example.org/a'"))
+    u.click('#fExit');u.click('[data-ubset]');u.uncheck('#ubAuto');u.keyboard.press('Escape')
+    u.evaluate("window.v65opened=null")
+    u.click('[data-lock2]');u.wait_for_timeout(200)
+    check('v66 manual shortcut never opens alongside timer',u.is_visible('#focus') and u.evaluate("v65opened===null"))
+    u.click('#fExit')
+    u.click('[data-ubset]');u.click('#ubRemove')
+    check('v65 remove shortcut',not u.locator('[data-ubopen]').count())
+    u.click('[data-lock2]');u.click('#fExit')
+    check('v65 discard no flower',not u.evaluate("localStorage.getItem('urboard.v65.garden')"))
+    u.click('[data-lock2]');u.clock.fast_forward(121000);u.wait_for_timeout(600)
+    u.fill('#fNext','Dodaj tytuł');u.click('#fStop');u.wait_for_timeout(500)
+    check('v65 saved session one flower',u.evaluate("JSON.parse(localStorage.getItem('urboard.v65.garden')).total===1") and 'Dodaj tytuł' in u.inner_text('.ubCue'))
+    u.click('#ubGarden');u.wait_for_timeout(850);u.screenshot(path=_O+'/v65-garden.png')
+    check('v65 garden opens and tracks weekly count',u.locator('#sh .ubBloom').count()==1 and 'tygodniu · 1' in u.inner_text('#sh'))
+    u.keyboard.press('Escape')
+    staged("""() => {localStorage.setItem('urboard.v65.resume',JSON.stringify({id:'u1',d:'2026-12-06'}));v65Plan(['u2'])}""")
+    check('v65 yesterday offered without rewriting today',u.is_visible('[data-ubcontinue]') and u.evaluate("window.__cols.plan.get('2026-12-07').blocks.length===1"))
+    u.click('[data-ubcontinue]');u.wait_for_timeout(650)
+    check('v65 resume restores cue',u.is_visible('#focus') and u.inner_text('#fCue')=='Dodaj tytuł',u.inner_text('#fCue'))
+    u.click('#fDone');u.wait_for_timeout(450)
+    check('v65 completion grows second flower and clears resume',u.evaluate("JSON.parse(localStorage.getItem('urboard.v65.garden')).total===2 && !JSON.parse(localStorage.getItem('urboard.v65.resume'))"))
+    staged("""() => {localStorage.removeItem('urboard.tfoc');v65Plan(['u1','u2']);put('events','v65',{t:'Meeting',d:'2026-12-07',at:'10:13',end:'11:00'})}""")
+    check('v65 fit a short task in calendar gap',hero()=='u2',hero())
+    staged("v65Plan([{id:'u1',mit:true},'u2'])")
+    check('v65 protect explicit priority',hero()=='u1')
+    staged("v65Plan([{id:'u1',mit:true},{id:'u2',at:'10:10'}])")
+    check('v65 imminent block wins',hero()=='u2')
+    staged("""() => {put('events','v65',{t:'All day',d:'2026-12-07'});setS({feel:{d:'2026-12-07',v:20}});v65Plan(['u1','u2'])}""")
+    check('v65 low energy suggests shorter task',hero()=='u2')
+    staged("""() => {localStorage.setItem('urboard.tfoc',JSON.stringify({d:'2026-12-07',id:'u1'}));v65Plan(['u1','u2'])}""")
+    check('v65 manual choice wins',hero()=='u1')
+    for w,h in [(320,640),(360,740),(430,932),(1280,860)]:
+        u.set_viewport_size({'width':w,'height':h});u.wait_for_timeout(280)
+        check('v65 fits '+str(w),u.evaluate("document.documentElement.scrollWidth<=innerWidth && document.querySelector('[data-lock2]').getBoundingClientRect().right<=innerWidth"))
+        if w in (320,1280): u.screenshot(path=_O+'/v65-'+str(w)+'.png')
+    check('v65 garden and first task share desktop row with an all-day event',u.evaluate("document.querySelector('.ubCue').getBoundingClientRect().top < document.querySelector('#ubGarden').getBoundingClientRect().bottom"))
+    staged("() => {put('events','v65',{t:'Earlier',d:'2026-12-06'});v65Plan(['u1','u2'])}")
+    u.screenshot(path=_O+'/v65-wide.png')
+    u.evaluate("""() => {localStorage.setItem('frank-board.focus',JSON.stringify({ref:'u1',id:'u1',date:'2026-12-06',run:true}));
+      localStorage.setItem('urboard.v65.garden',JSON.stringify({total:11,days:{'2026-12-07':11}}))}""")
+    u.reload();u.wait_for_timeout(800)
+    check('v65 persisted flowers and no overnight timer',u.locator('#ubGarden .ubBloom').count()==11 and not u.is_visible('#focus'))
+    check('v65 interrupted yesterday recovered',u.evaluate("JSON.parse(localStorage.getItem('urboard.v65.resume')).id==='u1' && !localStorage.getItem('frank-board.focus')"))
+    u.click('#ubGarden');u.wait_for_timeout(1000)
+    u.screenshot(path=_O+'/v65-meadow.png')
+    check('v66 garden seasonal details', len(u.inner_text('#sh'))>110)
+    u.keyboard.press('Escape')
+    staged("""() => {localStorage.setItem('urboard.v65.learn',JSON.stringify({e:Array.from({length:8},(_,k)=>['am','task',k%2,'u'+(1+k%2),'2026-12-07'])})); put('plan','2026-12-07',{date:'2026-12-07',hours:4,blocks:[{kind:'task',ref:'u1',id:'u1',t:'Math',min:20,win:'any',done:false}]})}""")
+    check('v66 math or saved cue always present',bool(u.inner_text('.ubCue')))
+    u.click('#ulLearn summary');u.click('[data-ul="off"]')
+    check('v66 learning opt-out',u.evaluate("JSON.parse(localStorage.getItem('urboard.v65.learn')).off===1"))
+    hy=u.locator('#h').bounding_box()['y']
+    u.evaluate("""() => {const np=document.getElementById('np');np.hidden=false;np.classList.add('fl');np.style.top='12px';np.style.left='10px';const c=document.getElementById('clip');c.hidden=false;c.style.transform='translate(1030px,12px)'}""")
+    u.wait_for_timeout(200)
+    check('floating media keeps heading still',abs(u.locator('#h').bounding_box()['y']-hy)<2)
+    u.click('[data-lock2]');u.wait_for_timeout(200)
+    check('v66 focus hides media',u.evaluate("['np','clip','asst','ubg'].every(k=>getComputedStyle(document.getElementById(k)).visibility==='hidden')"))
+    u.click('#fExit')
+    check('v65 no page errors',not u.errs,str(u.errs))
+    u.context.close()
+    desk = b.new_context(viewport={'width':1180,'height':800})
+    pc = desk.new_page(); pc.set_default_timeout(5000)
+    pc.add_init_script('window.__fullDesk=true;\n'+MOCK)
+    pc.goto(PAGE+'#today');pc.wait_for_timeout(900)
+    pc.evaluate("""() => {put('items','app',{t:'Design',k:'Design',lane:'now',min:20});
+      put('plan','2026-12-06',{date:'2026-12-06',hours:4,blocks:[{id:'app',ref:'app',kind:'task',t:'Design',min:20,win:'any',done:false}]})}""")
+    def shortcut90(sel):
+        if not pc.locator(sel+':visible').count() and pc.locator('[data-more81]:visible').count():pc.click('[data-more81]')
+        pc.click(sel)
+    pc.wait_for_timeout(650)
+    shortcut90('[data-ubset]');pc.click('[data-native="Blender"]')
+    check('v65 explicitly launch Blender via mocked bridge',not pc.evaluate("String(window.__spawn).includes('blender.exe')"))
+    shortcut90('[data-ubopen]');pc.wait_for_timeout(150)
+    check('v65 fixed desktop target',pc.evaluate("window.__spawn[0]==='powershell.exe' && window.__spawn[1].at(-1).includes('blender.exe')"))
+    shortcut90('[data-ubset]');pc.click('[data-native="Roblox Studio"]');shortcut90('[data-ubopen]');pc.wait_for_timeout(150)
+    check('v65 studio shortcut',pc.evaluate("window.__spawn[1].at(-1).includes('RobloxStudioBeta.exe')"))
+    shortcut90('[data-ubset]');pc.click('[data-native="pick"]');pc.wait_for_timeout(200)
+    check('v65 native picker scoped to supported files',pc.evaluate("window.__spawn[1].at(-1).includes('OpenFileDialog') && window.__spawn[1].at(-1).includes('*.blend')"))
+    pc.keyboard.press('Escape')
+    pc.evaluate("localStorage.setItem('urboard.v65.work.task.app',JSON.stringify({path:'C:/ignored'.replace('/ignored',String.fromCharCode(92)+'Work'+String.fromCharCode(92)+'plan.pdf')}))")
+    shortcut90('[data-ubopen]');pc.wait_for_timeout(200)
+    check('v65 selected document is handled as a literal local path',pc.evaluate("window.__spawn[1].at(-1).includes('Invoke-Item -LiteralPath') && !window.__spawn[1].at(-1).includes('plan.pdf')"))
+    pc.evaluate("window.__permState='denied'")
+    shortcut90('[data-ubset]');pc.wait_for_timeout(150)
+    check('v65 link only when desktop access unavailable',not pc.is_visible('#ubFiles') and pc.is_visible('#ubURL'))
+    desk.close()
+    # Recreate realistic tied suggestions without changing the saved plan.
+    j = p8(7, 10, 0, {'lastd':'2026-12-06','dayp':'2026-12-07','lang':'pl'})
+    j.set_default_timeout(4000)
+    j.evaluate("""() => {
+      const blocks=['a1','a2'].map((id,i)=>({kind:'task',ref:id,id,t:i?'Matma':'Render',min:20,win:'any',done:false}));
+      for(const b of blocks)put('items',b.id,{t:b.t,k:b.t,lane:'now',min:20,step:''});
+      localStorage.setItem('urboard.v65.learn',JSON.stringify({e:Array.from({length:8},(_,k)=>['am','task',k%2,'a'+(1+k%2),'2026-12-07'])}));
+      localStorage.setItem('urboard.v65.garden',JSON.stringify({total:108,days:{}}));
+      put('plan','2026-12-07',{date:'2026-12-07',hours:4,blocks})
+    }""")
+    j.wait_for_timeout(500)
+    check('v66 stronger completion history breaks an ordinary tie',j.get_attribute('#nowv > .blk','data-blk')=='a2',j.inner_text('#nowv')[:150])
+    check('v66 Polish math instruction is actionable','rozwiąż' in j.inner_text('.ubCue'),j.inner_text('.ubCue'))
+    j.click('#ubGarden');j.wait_for_timeout(800)
+    check('v66 winter garden unlocks the complete scenery',j.locator('.ubRw li.on:not(.lum)').count()==5 and 'Zima' in j.inner_text('.ubWx'),j.inner_text('#sh')[:140])
+    check('v66 rare flowers recorded',j.locator('.ubRw li.lum.on').count()==1)
+    j.screenshot(path=_O+'/v66-rewards.png')
+    j.keyboard.press('Escape')
+    j.click('#ulLearn summary');j.click('[data-ul="reset"]')
+    check('v66 reset requires confirmation',j.evaluate("JSON.parse(localStorage.getItem('urboard.v65.learn')).e.length===8"))
+    j.click('[data-ul="reset"]');j.wait_for_timeout(350)
+    check('v66 reset clears preferences and restores stable order',j.evaluate("JSON.parse(localStorage.getItem('urboard.v65.learn')).e.length===0") and j.get_attribute('#nowv > .blk','data-blk')=='a1')
+    check('v66 reward and history page has no errors',not j.errs,str(j.errs))
+    j.context.close()
+    # END v65
     # ---- v59: How it works (help you open when you want it), plan until 17:00 and hide it, a study tip, where to pick it up
     hw9 = p8(7, 15, 0, {'lastd': '2026-12-06'})
     check('v59 plan: after noon Now offers to plan the rest of the day (until 17:00)', 'Plan the rest of the day' in hw9.inner_text('#nowv [data-dayp]'), hw9.inner_text('#nowv')[:120])
@@ -3002,13 +3205,13 @@ with sync_playwright() as p:
     check('v60 tour in Polish', tp.inner_text('#tch') == 'Teraz' and tp.inner_text('#tcn').startswith('1 z') and tp.inner_text('#tour [data-tr="next"]') == 'Dalej', tp.inner_text('#tcn'))
     check('v60 tour (PL) page no errors', not tp.errs, '; '.join(tp.errs)); tp.context.close()
     # ---- the front page (landing.html): live mock-ups of the app, phone first
-    LAND = 'file://' + _os.path.abspath(_os.path.join(_T, '..', 'landing.html'))
+    LAND = Path(_T, '..', 'landing.html').resolve().as_uri()
     def land(vw=390, vh=844, scheme='dark', mobile=True, rm=False, locale='pl-PL', sysrm=False, ua=None):
         c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile, locale=locale, reduced_motion='reduce' if sysrm else 'no-preference', **({'user_agent': ua} if ua else {}))
         x = c.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
         if rm: x.add_init_script("try { localStorage.setItem('urboard.site.motion', 'off') } catch (e) {}")
         x.goto(LAND); x.wait_for_timeout(400); return x
-    lp = land(); lp.bring_to_front()
+    lp = land(ua='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'); lp.bring_to_front()
     check('landing: Polish by default on a Polish device, one h1', lp.evaluate('document.documentElement.lang') == 'pl' and lp.locator('h1').count() == 1 and lp.inner_text('h1') == 'Jedno zadanie naraz.')
     hd = lp.evaluate("[...document.querySelectorAll('#hd .w')].map(w => [w.textContent, w.classList.contains('hl'), getComputedStyle(w.firstChild).animationName])")
     check('landing hero: the headline’s words rise one after another, with a red line drawn under the first', [x[0] for x in hd] == ['Jedno', 'zadanie', 'naraz.'] and hd[0][1] and not hd[1][1] and all(x[2] == 'up' for x in hd) and lp.evaluate("getComputedStyle(document.querySelector('#hd .hl'), '::after').animationName") == 'line', str(hd))

@@ -1,0 +1,21 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/widget_back" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/widget_surface" android:importantForAccessibility="no"/>
+    <LinearLayout android:orientation="vertical" android:padding="10dp"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="UrBoard" android:textStyle="bold" android:textSize="15sp" android:maxLines="1" android:ellipsize="end"/>
+        <LinearLayout android:id="@+id/widget_rows" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+        <LinearLayout android:id="@+id/widget_quick" android:orientation="horizontal" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/widget_task" android:gravity="center" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="match_parent" android:textSize="14sp"/>
+            <TextView android:id="@+id/widget_idea" android:gravity="center" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="match_parent" android:textSize="14sp"/>
+        </LinearLayout>
+        <Chronometer android:id="@+id/widget_timer" android:visibility="gone" android:textSize="22sp"
+            android:textStyle="bold" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    </LinearLayout>
+</FrameLayout>

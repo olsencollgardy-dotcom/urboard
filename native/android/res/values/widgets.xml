@@ -1,0 +1,12 @@
+<resources>
+    <string name="widget_today">Today</string>
+    <string name="widget_habits">Habits</string>
+    <string name="widget_quickadd">Quick Add</string>
+    <string name="widget_focus">Focus</string>
+    <string name="widget_open">Open UrBoard</string>
+    <string name="widget_task">Task</string>
+    <string name="widget_idea">Idea</string>
+    <string name="widget_empty">Nothing planned</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_paused">Paused</string>
+</resources>
