@@ -161,6 +161,9 @@ footer{border-top:1px solid var(--line);padding:26px 0 calc(34px + env(safe-area
 /* ---------- motion (only with .mo, which the script sets when motion is allowed) */
 .mo .e1,.mo .e2,.mo .e3,.mo .e4{animation:rise .3s cubic-bezier(.3,.7,.3,1) both}.mo .e2{animation-delay:.07s}.mo .e3{animation-delay:.14s}.mo .e4{animation-delay:.22s}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+/* the headline: its words rise one after another, then a red line draws under the first ("one") */
+#hd .w{display:inline-block}#hd .hl{position:relative}#hd .hl::after{content:'';position:absolute;left:.02em;right:.06em;bottom:-.075em;height:.07em;border-radius:99px;background:var(--red);transform-origin:left}
+.mo #hd .w{animation:rise .3s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--i)*70ms)}.mo #hd .hl::after{animation:line .3s cubic-bezier(.3,.7,.3,1) both;animation-delay:calc(var(--n)*70ms + 120ms)}@keyframes line{from{transform:scaleX(0)}}
 .mo .boot .arc{transition-duration:.9s;transition-timing-function:cubic-bezier(.2,.7,.2,1)}.mo .boot #rg1{transition-delay:.08s}.mo .boot #rg2{transition-delay:.16s}
 .mo .rv{opacity:0;transform:translateY(16px);transition:opacity .3s,transform .3s cubic-bezier(.3,.7,.3,1)}.mo .rv.d2{transition-delay:.08s}.mo .rv.in{opacity:1;transform:none}
 .day::after{content:"";position:absolute;left:7px;top:10px;bottom:0;width:2px;background:var(--red);transform-origin:50% 0;transform:scaleY(var(--dayp,0))}
@@ -184,7 +187,7 @@ html:not(.mo){scroll-behavior:auto}html:not(.mo) *,html:not(.mo) *::before,html:
 <main id="top">
 <section class="hero"><div class="wrap hgrid">
   <div>
-    <h1 class="e1" data-pl="Jedno zadanie naraz." data-en="One task at a time.">Jedno zadanie naraz.</h1>
+    <h1 id="hd">Jedno zadanie naraz.</h1>
     <p class="lead e2" data-pl="UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą." data-en="UrBoard shows what’s now. The rest of the day waits folded away, and the rings count how much is behind you.">UrBoard pokazuje to, co teraz. Reszta dnia czeka złożona, a pierścienie liczą, ile już za tobą.</p>
     <div class="cta e3">
       <a class="btn" href="app/" data-pl="Otwórz w przeglądarce" data-en="Open in the browser">Otwórz w przeglądarce</a>
@@ -370,8 +373,9 @@ $('#mot').onclick=()=>{const off=!RM.matches;root.classList.toggle('mo',!off);tr
  if(a){const li=a.closest('li');li.parentNode.prepend(li);a.parentNode.prepend(a);li.classList.add('you');li.querySelectorAll('a[data-os]').forEach(x=>x.classList.toggle('ghost',x!==a));
   const t=D.createElement('span');t.className='tag';t.dataset.pl='Twoje urządzenie';t.dataset.en='Your device';t.textContent=tx([t.dataset.pl,t.dataset.en]);li.querySelector('h3').append(t)}}
 $('#cpy').onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText($('#mcpU').textContent).then(()=>{b.textContent=tx(['Skopiowano','Copied']);setTimeout(()=>{b.textContent=tx([b.dataset.pl,b.dataset.en])},1600)},()=>getSelection().selectAllChildren($('#mcpU')))};
+const head=()=>{const w=tx(['Jedno zadanie naraz.','One task at a time.']).split(' ');$('#hd').innerHTML=w.map((x,i)=>`<span class="w${i?'':' hl'}" style="--i:${i};--n:${w.length}">${x}</span>`).join(' ')};
 const set=l=>{L=l;root.lang=l;D.querySelectorAll('[data-pl]').forEach(e=>{e.textContent=e.dataset[l]});$('#lang').textContent=l==='pl'?'EN':'PL';$('#lang').setAttribute('aria-label',l==='pl'?'EN · English':'PL · Polski');$('#mode').setAttribute('aria-label',tx(['Jasny / ciemny','Light / dark']));
-  try{localStorage.setItem('urboard.site.lang',l)}catch(_){}clock();fill();paint();motLbl();again()};
+  try{localStorage.setItem('urboard.site.lang',l)}catch(_){}head();clock();fill();paint();motLbl();again()};
 $('#lang').onclick=()=>set(L==='pl'?'en':'pl');set(L);setInterval(clock,20000);
 })();
 if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
