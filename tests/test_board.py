@@ -3003,8 +3003,8 @@ with sync_playwright() as p:
     check('v60 tour (PL) page no errors', not tp.errs, '; '.join(tp.errs)); tp.context.close()
     # ---- the front page (landing.html): live mock-ups of the app, phone first
     LAND = 'file://' + _os.path.abspath(_os.path.join(_T, '..', 'landing.html'))
-    def land(vw=390, vh=844, scheme='dark', mobile=True, rm=False, locale='pl-PL', sysrm=False):
-        c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile, locale=locale, reduced_motion='reduce' if sysrm else 'no-preference')
+    def land(vw=390, vh=844, scheme='dark', mobile=True, rm=False, locale='pl-PL', sysrm=False, ua=None):
+        c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile, locale=locale, reduced_motion='reduce' if sysrm else 'no-preference', **({'user_agent': ua} if ua else {}))
         x = c.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
         if rm: x.add_init_script("try { localStorage.setItem('urboard.site.motion', 'off') } catch (e) {}")
         x.goto(LAND); x.wait_for_timeout(400); return x
@@ -3061,6 +3061,20 @@ with sync_playwright() as p:
     check('landing: like the app, it moves even when the system asks to cut animations; the switch in the footer turns them off and remembers it', on0 and not ls.evaluate("document.documentElement.classList.contains('mo')") and ls.evaluate("localStorage.getItem('urboard.site.motion')") == 'off' and ls.inner_text('#mot') == 'Animacje: wyłączone' and not ls.errs, str(ls.errs))
     ld = land(1366, 800, 'light', False, locale='en-GB')
     check('landing PC: English on an English device, light theme, nothing wider than the window, no errors', ld.inner_text('h1') == 'One task at a time.' and ld.evaluate('getComputedStyle(document.body).backgroundColor') == 'rgb(246, 243, 242)' and ld.evaluate('document.documentElement.scrollWidth') == 1366 and not ld.errs + lm.errs + lr.errs, '; '.join(ld.errs + lm.errs + lr.errs))
+    # downloads: a Phone row and a Computer row, their buttons side by side; the visitor's first; the Claude connector with its address
+    btn = lambda x, sel: x.evaluate(f"[...document.querySelectorAll('{sel}')].map(a => a.dataset.os + (a.classList.contains('ghost') ? '-' : '+'))")
+    check('landing downloads: Phone holds Android and iPhone, Computer holds Windows and Mac, side by side', btn(lp, '.get>li[data-os=phone] a[data-os]') == ['android+', 'ios+'] and btn(lp, '.get>li[data-os=pc] a[data-os]') == ['win+', 'mac+'] and lp.locator('.get>li[data-os=pc] a[href$="UrBoard-Setup.exe"]').count() == 1 and lp.locator('.get>li[data-os=pc] a[href$="UrBoard-mac.dmg"]').count() == 1 and lp.locator('.get>li[data-os=phone] a[href$="UrBoard.apk"]').count() == 1, str(btn(lp, '.get a[data-os]')))
+    check('landing downloads: an unknown device (Linux) keeps the order and marks nothing', lp.evaluate("document.querySelector('.get>li').dataset.os") == 'phone' and lp.locator('.get .you').count() == 0)
+    check('landing connector: the Claude app row shows the connector address and how to add it', lp.inner_text('#mcpU').endswith('/functions/v1/board-mcp') and 'Settings → Connectors' in lp.inner_text('#get'))  # lp is in English by now
+    lp.context.grant_permissions(['clipboard-read', 'clipboard-write']); lp.click('#cpy'); lp.wait_for_timeout(150)
+    check('landing connector: Copy address copies it (or selects it where copying is refused)', lp.inner_text('#cpy') == 'Copied' or lp.evaluate('getSelection().toString()').endswith('board-mcp'), lp.inner_text('#cpy'))
+    la = land(ua='Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36')
+    check('landing downloads: on an Android phone the Phone row comes first, Android filled and marked, iPhone stepped back', la.evaluate("document.querySelector('.get>li').dataset.os") == 'phone' and btn(la, '.get>li.you a[data-os]') == ['android+', 'ios-'] and 'Twoje urządzenie' in la.inner_text('.get>li.you h3') and not la.errs, '; '.join(la.errs))
+    lw = land(vw=1366, vh=900, mobile=False, locale='en-US', ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36')
+    check('landing downloads: on Windows the Computer row comes first, Windows filled, Mac stepped back, in English too', lw.evaluate("document.querySelector('.get>li').dataset.os") == 'pc' and btn(lw, '.get>li.you a[data-os]') == ['win+', 'mac-'] and 'Your device' in lw.inner_text('.get>li.you h3') and lw.locator('.get .you').count() == 1)
+    lw.click('#lang'); check('landing downloads: the Your device tag switches language with the rest', 'Twoje urządzenie' in lw.inner_text('.get>li.you h3'))
+    li = land(ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+    check('landing downloads: an iPhone gets iPhone first in the Phone row, not the Mac button', li.evaluate("document.querySelector('.get>li').dataset.os") == 'phone' and btn(li, '.get>li.you a[data-os]') == ['ios+', 'android-'])
     b.close()
 
 print('\nFAILED: ' + ', '.join(fails) if fails else '\nALL PASS')
