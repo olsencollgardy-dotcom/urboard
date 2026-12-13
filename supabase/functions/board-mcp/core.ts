@@ -122,8 +122,20 @@ const need = (ok: unknown, msg: string) => {
 type Ctx = { today: string; now: Date; tz: string };
 type Args = Record<string, unknown>;
 
+// which AI app is calling, from its User-Agent (ChatGPT: openai-mcp, Codex: codex-mcp-client, Claude: Claude-User)
+export const appOf = (ua: string) =>
+  /claude|anthropic/i.test(ua) ? "claude" : /openai|chatgpt|codex|gpt/i.test(ua) ? "gpt" : "other";
+
 // ---- the tools
 const TOOLS = [
+  {
+    name: "usage",
+    title: "Who uses the board",
+    description:
+      "Live count of board tool calls per AI app (claude, gpt, other) for today and the last 14 days, plus the last 20 calls. Use it for 'how much do Claude and GPT each use the board?'.",
+    inputSchema: { type: "object", properties: {} },
+    annotations: { title: "Who uses the board", readOnlyHint: true, openWorldHint: false },
+  },
   {
     name: "today",
     title: "What's on today",
@@ -255,6 +267,12 @@ const newId = async (db: Db, coll: string, p: string, now: Date) => {
 
 async function run(name: string, a: Args, db: Db, c: Ctx): Promise<unknown> {
   switch (name) {
+    case "usage": {
+      const u = ((await db.row("meta", "mcp-use"))?.data || {}) as Data, days = (u.days || {}) as Record<string, Record<string, number>>;
+      const sum: Record<string, number> = {};
+      for (const d of Object.values(days)) for (const [k, v] of Object.entries(d)) sum[k] = (sum[k] || 0) + v;
+      return { today: days[c.today] || {}, last_14_days: sum, by_day: days, recent: u.last || [] };
+    }
     case "today": {
       need(a.date === undefined || a.date === "" || isDate(a.date), "date must be YYYY-MM-DD");
       const day = isDate(a.date) ? a.date : c.today;
@@ -480,6 +498,7 @@ export function makeHandler(dp: Deps) {
     const db = dp.db(tok), now = (dp.now || (() => new Date()))(), tz = dp.tz || "Europe/Warsaw";
     const c: Ctx = { now, tz, today: localDay(now, tz) };
     let member: boolean | null = null, used = false;
+    const app = appOf(req.headers.get("user-agent") || ""), calls: string[] = [];
     const one = async (m: Record<string, unknown>): Promise<unknown> => {
       const id = m && typeof m === "object" ? m.id : undefined, note = id === undefined || id === null;
       const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result }), err = (code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
@@ -511,6 +530,7 @@ export function makeHandler(dp: Deps) {
           try {
             const out = await run(name, (p.arguments && typeof p.arguments === "object" ? p.arguments : {}) as Args, db, c);
             used = true;
+            calls.push(name);
             return ok({ content: [{ type: "text", text: JSON.stringify(out, null, 1) }] });
           } catch (e) {
             const msg = e instanceof Bad ? e.message : `Something went wrong on the board: ${String((e as Error)?.message || e).slice(0, 300)}`;
@@ -527,7 +547,18 @@ export function makeHandler(dp: Deps) {
     if (used) { // the app shows when Claude last used the board (Settings › Claude), at most one write per 10 minutes
       try {
         const r = await db.row("meta", "mcp"), last = Date.parse(str(r?.data?.at)) || 0;
-        if (now.getTime() - last > 10 * 60e3) await db.put("meta", "mcp", { at: now.toISOString(), via: "claude" });
+        if (now.getTime() - last > 10 * 60e3) await db.put("meta", "mcp", { at: now.toISOString(), via: app });
+      } catch { /* not important */ }
+    }
+    if (calls.length) { // live usage per AI app, read with the usage tool
+      // shortcut: read-then-write, two calls in the same instant can lose one count; move to an SQL increment if exact counts matter
+      try {
+        const u = ((await db.row("meta", "mcp-use"))?.data || {}) as Data, days = (u.days || {}) as Record<string, Record<string, number>>;
+        const d = (days[c.today] ||= {});
+        d[app] = (d[app] || 0) + calls.length;
+        for (const k of Object.keys(days).sort().slice(0, -14)) delete days[k];
+        const lastCalls = [...calls.map((tool) => ({ at: now.toISOString(), app, tool })), ...((u.last || []) as Data[])].slice(0, 20);
+        await db.put("meta", "mcp-use", { days, last: lastCalls });
       } catch { /* not important */ }
     }
     if (out === null || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202, headers: H });
