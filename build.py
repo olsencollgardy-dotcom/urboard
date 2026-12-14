@@ -60,4 +60,12 @@ json.dump({'v': old['v'] if old.get('h') == h else int(time.time()), 'h': h}, op
 V = json.load(open(D + 'version.json'))['v']
 for f in ('app/index.html', 'urboard.html'):  # the board knows which version it is (Settings › More), without changing the hash above
     x = open(D + f, encoding='utf-8').read(); open(D + f, 'w', encoding='utf-8').write(x.replace('const BV=0/*build*/', 'const BV=%d/*build*/' % V, 1))
+# The HTML is version-stamped first. Hash exactly the LF bytes served by GitHub.
+path = D + 'urboard.html'
+with open(path, encoding='utf-8') as fp:
+    payload = fp.read().encode('utf-8')
+with open(path, 'wb') as fp:
+    fp.write(payload)
+with open(D + 'version.json', 'w') as fp:
+    json.dump({'v': V, 'h': h, 'sha256': hashlib.sha256(payload).hexdigest()}, fp)
 print('built', open(D + 'version.json').read())

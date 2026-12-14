@@ -2154,9 +2154,12 @@ with sync_playwright() as p:
     check('v50 lighter effects page no errors', not lw.errs, '; '.join(lw.errs))
     # Android: a newer board is fetched in the background and kept where the app start looks, with a Restart offer
     import re as _re
-    _site = PAGE.split('#')[0].replace('board.html', 'site/urboard.html'); _bv = int(_re.search(r'const BV=(\d+)/\*build\*/', open(_site.replace('file://', ''), encoding='utf-8').read()).group(1))
+    _site = PAGE.split('#')[0].replace('board.html', 'site/urboard.html'); _bv = int(_re.search(r'const BV=(\d+)/\*build\*/', open(Path(_B).resolve().parent / 'site' / 'urboard.html', encoding='utf-8').read()).group(1))
     uctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
-    uctx.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(status=200, content_type='application/json', body='{"v": %d}' % (_bv + 50)) if 'version.json' in r.request.url else r.fulfill(status=200, content_type='text/html', body='<html>' + 'x' * 120000 + 'const BV=%d/*build*/</html>' % (_bv + 50)))
+    import hashlib
+    upd_fixture = '<html>' + 'x' * 120000 + 'const BV=%d/*build*/</html>' % (_bv + 50)
+    upd_info = {'v': _bv + 50, 'sha256': hashlib.sha256(upd_fixture.encode()).hexdigest()}
+    uctx.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(json=upd_info) if 'version.json' in r.request.url else r.fulfill(status=200, content_type='text/html', body=upd_fixture))
     uctx.route('https://urboard.netlify.app/**', lambda r: r.fulfill(status=404, body=''))
     up = mk(uctx, "window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{name: 'SpeechRecognition', methods: []}], nativeCallback: () => 'x', nativePromise: () => Promise.resolve({}) }", url=_site + '#today'); up.wait_for_timeout(500)
     up.evaluate("window.__preUpdate()"); up.wait_for_timeout(1200)
@@ -2690,8 +2693,10 @@ with sync_playwright() as p:
     _hits = []
     def _route(r):
         _hits.append(r.request.url)
-        if 'version.json' in r.request.url: return r.fulfill(status=200, content_type='application/json', body='{"v": 1010}')
-        return r.fulfill(status=200, content_type='text/html', body='<html><body>NEWBOARD ' + 'x' * 110000 + '</body></html>')
+        import hashlib
+        response = '<html><body>NEWBOARD ' + 'x' * 110000 + 'const BV=1010/*build*/</body></html>'
+        if 'version.json' in r.request.url: return r.fulfill(json={'v':1010,'sha256':hashlib.sha256(response.encode()).hexdigest()})
+        return r.fulfill(status=200, content_type='text/html', body=response)
     def _app(r):
         u = r.request.url
         if u.endswith('/board.html'): return r.fulfill(status=200, content_type='text/html', body='<html><body>BUILTIN</body></html>')

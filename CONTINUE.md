@@ -1,10 +1,16 @@
-# UrBoard v73
+# UrBoard v75
 
-Start from the latest main branch. Read CLAUDE.md for project conventions. Use synthetic data for tests. A checkout contains the app source only. Personal boards, chat transcripts and sign-in credentials stay private.
+Start from the latest main commit. Read CLAUDE.md for project conventions. Use synthetic data for tests. The source checkout contains no live board or chat history.
 
-- Android adds Today, Habits, Focus and Quick Add home screen widgets. Install the latest UrBoard.apk over your existing app, open it once, then add a widget from the launcher.
-- Settings → Reminders offers shorter titles and four small icon choices on Android. Settings → Look keeps a separate Clean theme. Corner video has a visible minimize control.
-- On a real Android phone verify cold start, widget refresh after completing a habit, midnight rollover, icon rendering and short Polish reminders. Check that the signed update keeps existing data.
-- For development edit board.html, run python tests/test_widgets.py and python tests/quick73.py with Playwright, Chromium and Node available. Run python build.py before packaging. Request permission before publishing any further version.
-- When switching accounts, share this file and the latest commit link. Save unfinished work in a reviewed branch or patch first. Update this note with the next step after testing.
+## Try it
 
+- Now → I have… → select a task group → Plan the next two hours. Compare one, two or three hours. Review suggested blocks before adding them to Today. The optional preparation step creates local checklists and email drafts. No mail is sent.
+- Use Break it down → Save steps to task to share the checklist with people and devices on the same synced board. Drafts, working notes and timing history stay local. An unsynced device needs to sync before the checklist appears elsewhere.
+- Time estimates can grow after four comparable sessions, using up to 12 recent samples. Turn off or clear learning from the Now screen.
+- Android widgets require the native app. Open the app after installing an update. Check real-device refresh after midnight and reminder icons.
+
+## Build and verification
+
+Edit board.html. Run python build.py before packaging. The updater requires a SHA-256 digest for the exact UTF-8 bytes of site/urboard.html. Keep LF line endings. A digest covers integrity only. The compatible APK still uses the existing test signing key and needs a migration before production distribution.
+
+Use Python, Node and Playwright Chromium with synthetic data. Run tests/test_schedule75.py, tests/test_update75.py, tests/quick75.py, tests/test_widgets.py and tests/test_board.py. Test native updates and multi-device conflicts on physical devices before calling them fully verified. Request approval before a new public release.
