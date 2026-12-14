@@ -1312,7 +1312,7 @@ html:has(#focus:not([hidden])) :is(#np,#clip,#asst,#ubg){visibility:hidden!impor
 <div class="recbar" id="recBar" hidden role="status"><i class="rdot"></i><span class="rtm" id="recTm">0:00</span><span class="rtx"><b id="recNm"></b><span id="recTx"></span></span><button type="button" class="icb" id="recOpen" data-tl="Open the note"></button><button type="button" class="icb rstop" id="recStop" data-tl="Stop recording"></button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button" hidden></button><button type="button" class="tgo" hidden></button></div>
 <div id="clipDock71" hidden></div><div class="clip" id="clip" hidden role="group" data-tl="Corner clip"></div><div id="popfx" aria-hidden="true"></div><canvas id="popdots" aria-hidden="true"></canvas>
-<div class="asst" id="asst" hidden><div class="abub" id="abub" hidden><button type="button" class="abx" id="abx" data-tl="Close"></button><b class="abn" id="abn"></b><p class="abt" id="abt" aria-live="polite"></p><form class="abf" id="abf"><input id="abq" autocomplete="off" data-tp="What should I do?" data-tl="Task for the assistant"><button class="pill blue" data-t="Ask"></button></form></div><button type="button" class="abody" id="abody"></button></div>
+<div class="asst" id="asst" hidden><div class="abub" id="abub" hidden><button type="button" class="abx" id="abx" data-tl="Close"></button><b class="abn" id="abn"></b><div id="scroll82"><p class="abt" id="abt" aria-live="polite"></p><div id="panel82"></div></div><form class="abf" id="abf"><input id="abq" autocomplete="off" data-tp="What should I do?" data-tl="Task for the assistant"><button type="button" class="icb" aria-pressed="false" id="mic82"></button><button type="submit" class="pill blue" data-t="Ask"></button></form></div><button type="button" class="abody" id="abody"></button></div>
 <input type="file" id="bkF" accept="application/json,.json" hidden><input type="file" id="ubgF" accept="image/*,video/*" hidden><input type="file" id="clipF" accept="video/*,image/gif,image/webp,image/apng" hidden><input type="file" id="skinF" accept="image/*,video/*" hidden><input type="file" id="ownD" webkitdirectory multiple hidden><input type="file" id="ownF" accept="image/*" multiple hidden><input type="file" id="prF" accept="image/*" hidden>
 
 <script type="text/plain" id="psNotif">
@@ -4853,13 +4853,13 @@ function status78(thread){
  if(SY.at&&!SY.err&&!document.hidden)recover78(thread);
  return 'unsynced'
 }
-async function call78(thread){
+async function call78(thread,check82=null){
  const who=account78();
  if(!who)return 'auth';
  if(navigator.onLine===false)return 'offline';
  try{
   await syAuth();
-  if(who!==account78()||thread&&status78(thread)!=='waiting')return 'error';
+  if(who!==account78()||thread&&(check82?!check82():status78(thread)!=='waiting'))return 'error';
   const a=new AbortController(),timer=setTimeout(()=>a.abort(),24000);
   try{
    const r=await fetch(SB.url+'/functions/v1/board-wake',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SY.ses.at,'Content-Type':'application/json'},body:JSON.stringify(thread?{thread}:{probe:true}),signal:a.signal});
@@ -7656,7 +7656,7 @@ const OWNK={idle:/idle|rest|stand|breath|wait|default/i,talk:/speak|talk|explain
 const BITF={idle:'os',happy:'hs',think:'of',talk:'ot',sad:'od',surprised:'bc',sleep:'cf',wave:'hs'};
 const astWho=()=>['bit','pup','own'].includes(S.astWho)?S.astWho:'',astDef=()=>astWho()==='pup'?'Pixel':astWho()==='own'?t('Buddy'):'Bit',astName=()=>String(S.astName||'').trim()||astDef();
 const astPersona=()=>String(S.astPersona||'').trim()||t(astWho()==='pup'?'A loyal retro pixel pup: excited, warm, short sentences, sometimes says “woof!”.':astWho()==='own'?'A friendly desk buddy: warm, playful, short sentences.':'A cheerful little robot: upbeat, short sentences, a bit nerdy.');
-function astRender(){const who=astWho(),b=$('abody');$('asst').hidden=!who;if($('abub').hidden)$('asst').classList.add('peek');clearInterval(AST.iv);AST.iv=0;clearInterval(OWNP.iv);OWNP.iv=0;if(!who){b.innerHTML='';b.dataset.who='';$('abub').hidden=true;return}
+function astRender(){const who=astWho(),b=$('abody');$('asst').hidden=!who;if(!who&&!$('abub').hidden)astOpen(false);if($('abub').hidden)$('asst').classList.add('peek');clearInterval(AST.iv);AST.iv=0;clearInterval(OWNP.iv);OWNP.iv=0;if(!who){b.innerHTML='';b.dataset.who='';$('abub').hidden=true;return}
   const pr=document.createElement('i');pr.style.color='var(--accent)';document.body.append(pr);AST.acc='#'+(getComputedStyle(pr).color.match(/[\d.]+/g)||[77,124,255]).slice(0,3).map(x=>Math.round(+x).toString(16).padStart(2,'0')).join('');pr.remove();
   b.setAttribute('aria-label',t('Talk to {n}',{n:astName()}));$('abn').textContent=astName();$('abx').innerHTML=ic('x');
   const kind=who==='own'&&!OWN?'bit':who;// your own character isn't loaded on this device yet: Bit stands in
@@ -7711,19 +7711,453 @@ function astTick(){const now=Date.now(),open=!$('abub').hidden;AST.fr++;if(AST.u
     else if(AST.blink>0)AST.blink--;else if(Math.random()<.025){AST.blink=1;const sv=$('abody').querySelector('.bit');if(sv){sv.classList.add('blink');setTimeout(()=>sv.classList.remove('blink'),140)}}
     if(!open&&AST.mood==='idle'&&now-AST.att>240000&&items.some(i=>i.lane!=='done'&&okd(i.d)&&i.d<=iso(T()))){AST.att=now;astMood('wave',2500);$('asst').classList.remove('peek');setTimeout(()=>{if($('abub').hidden)$('asst').classList.add('peek')},2700)}}
   astPup()}
-function astOpen(on){$('abub').hidden=!on;$('asst').classList.toggle('peek',!on);AST.last=Date.now();if(on){if(!$('abt').textContent)$('abt').textContent=pName()?t('Hi {u}! I’m {n}. What should I do?',{u:pName().split(/\s+/)[0],n:astName()}):t('Hi! I’m {n}. What should I do?',{n:astName()});if(matchMedia('(hover:hover)').matches)$('abq').focus()}}
+function astOpen(on){$('abub').hidden=!on;$('asst').classList.toggle('peek',!on);AST.last=Date.now();toggle82(on)}
 $('abody').onclick=()=>{AST.last=Date.now();if(AST.mood==='sleep')astMood('surprised',900);astOpen($('abub').hidden)};
 $('abx').onclick=()=>astOpen(false);
 // a finger pulls the open assistant down → it tucks back behind the bar (short pulls spring back)
 {const A=$('asst');let y0=null,dy=0,moved=false,pid=null;
-  A.addEventListener('pointerdown',e=>{if($('abub').hidden||e.button>0||e.target.closest('input,textarea,form button,.abx,.abt'))return;y0=e.clientY;dy=0;moved=false;pid=e.pointerId});
+  A.addEventListener('pointerdown',e=>{if($('abub').hidden||e.button>0||e.target.closest('input,textarea,button:not(.abody),.abt,#panel82, #scroll82'))return;y0=e.clientY;dy=0;moved=false;pid=e.pointerId});
   A.addEventListener('pointermove',e=>{if(y0===null||e.pointerId!==pid)return;dy=Math.max(0,e.clientY-y0);if(!moved&&dy>8){moved=true;A.classList.add('drag');try{A.setPointerCapture(pid)}catch(_){}}if(moved){e.preventDefault();A.style.transform=`translateY(${dy}px)`}});
   const up=()=>{if(y0===null)return;y0=null;A.classList.remove('drag');A.style.transform='';if(moved&&dy>60)astOpen(false);setTimeout(()=>{moved=false},0)};
   A.addEventListener('pointerup',up);A.addEventListener('pointercancel',up);
-  A.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);A.style.touchAction='none'}
-$('abf').onsubmit=e=>{e.preventDefault();const q=$('abq').value.trim();if(!q)return;$('abq').value='';astAsk(q)};
+  A.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);$('abody').style.touchAction='none'}
+// Assistant bubble v82
+function bubbleStyle82(){return[
+'#abub{width:min(340px,calc(100vw - 24px))}',
+'#abub .abn{padding-right:32px;min-height:18px}',
+'#abub .abn:empty+.abt{padding-right:28px}',
+'#abub .abt{overflow-wrap:anywhere;max-height:min(40vh,320px);overscroll-behavior:contain;scrollbar-width:thin}',
+'#abub #panel82:empty{display:none}',
+'#abub input,#abub textarea{font-size:16px}',
+'#abub .abf button{min-height:40px;flex:none}',
+'.buddy82{display:grid;gap:8px;min-width:0;font-size:14px;color:var(--ink)}',
+'.buddy82 p{margin:0;line-height:1.35;overflow-wrap:anywhere}',
+'.buddy82 .b82t{font-weight:650;font-size:15px}',
+'.buddy82 .b82m{color:var(--dim);font-size:13px}',
+'.buddy82 .b82s{padding:8px 10px;border-radius:12px;background:var(--fill)}',
+'.buddy82 ol{margin:0;padding:2px 4px 2px 24px;max-height:30vh;overflow:auto;overscroll-behavior:contain;display:grid;gap:4px;line-height:1.35;overflow-wrap:anywhere}',
+'.buddy82 li::marker{color:var(--accent);font-weight:700}',
+'.buddy82 li.on{color:var(--accent);font-weight:600}',
+'.buddy82 .b82a{display:flex;flex-wrap:wrap;gap:6px}',
+'.buddy82 button{min-height:40px;min-width:0;max-width:100%;flex:1 1 auto;padding:0 14px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .15s,transform .15s}',
+'.buddy82 button.p{background:var(--accent);color:var(--on-accent)}',
+'.buddy82 .b82k{justify-self:start;flex:none;padding:0 8px;background:none;color:var(--dim);font-weight:500;border-top:0}',
+'.buddy82 button:active{transform:scale(.97)}',
+'.buddy82 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
+'@media(hover:hover){.buddy82 button:hover{filter:brightness(1.07)}}',
+'.buddy82 .b82w{display:flex;gap:5px;padding:8px 2px}',
+'.buddy82 .b82w i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:b82p 1s ease-in-out infinite}',
+'.buddy82 .b82w i:nth-child(2){animation-delay:.15s}',
+'.buddy82 .b82w i:nth-child(3){animation-delay:.3s}',
+'@keyframes b82p{50%{opacity:.25;transform:translateY(-2px)}}',
+'@media(max-width:360px){#abub{padding:10px}.buddy82 button{padding:0 10px;font-size:13.5px}}',
+'@media(prefers-reduced-motion:reduce){#abub,.buddy82 *{animation:none!important;transition:none!important}}'
+].join('')}
+function bubbleBody82(m,L,E){
+  m=m||{};
+  const V=['idle','task','split','plan','draft','wait','reply','error'],v=V.includes(m.view)?m.view:'idle';
+  const safe=s=>E(String(s??'')),txt=(c,s)=>s?`<p class="${c}">${safe(s)}</p>`:'';
+  const b=(d,en,pl,p)=>`<button type="button"${p?' class="p"':''} data-do82="${d}">${safe(L(en,pl))}</button>`;
+  const row=a=>(a=a.filter(Boolean)).length?`<div class="b82a">${a.join('')}</div>`:'';
+  const wrap=h=>`<div class="buddy82" data-view82="${v}">${h}</div>`;
+  const back=`<button type="button" class="b82k" data-do82="back">${safe(L('Back','Wróć'))}</button>`;
+  const save=m.canSave&&b('save','Save note','Zapisz notatkę'),steps=Array.isArray(m.steps)?m.steps:[];
+  if(v==='idle')return wrap(row([b('suggest','What next?','Co dalej?',1),b('plan','Plan','Plan'),b('draft','Draft','Szkic')]));
+  if(v==='wait')return wrap('<div class="b82w" aria-hidden="true"><i></i><i></i><i></i></div>'+row([m.canRetry&&b('retry','Retry','Ponów',1)]));
+  let h='';
+  if(v==='task')h=txt('b82t',m.title)+txt('b82m',m.reason)+txt('b82s',m.step)+row([b('split','Smaller steps','Małe kroki',1),b('draft','Draft','Szkic'),b('plan','Plan','Plan')]);
+  else if(v==='split'||v==='plan')h=(steps.length?`<ol>${steps.map(s=>`<li${m.step&&s===m.step?' class="on" aria-current="step"':''}>${safe(s)}</li>`).join('')}</ol>`:'')+row([save&&save.replace('type="button"','type="button" class="p"')]);
+  else if(v==='draft')h=row([b('copy','Copy','Kopiuj',1),save,m.cloud&&b('refine','Send to Claude','Wyślij do Claude')]);
+  else if(v==='reply')h=row([b('copy','Copy','Kopiuj',1),save,b('new','New chat','Nowy czat')]);
+  else h=row([m.canRetry&&b('retry','Retry','Ponów',1)]);
+  return wrap(v==='reply'?h:h+back);
+}
+function makeTurn82({now,threads,history,text,lang,mode,task}={}){
+ if(typeof text!=='string'||!text.trim()||typeof now!=='number'||!Number.isFinite(now)||now<0||now>8.64e15)return null;
+ const M=36**8,cut=(s,n)=>{s=String(s);if(s.length<=n)return s;const c=s.charCodeAt(n-1);return s.slice(0,c>=0xD800&&c<=0xDBFF?n-1:n)};
+ const arr=a=>Array.isArray(a)?a:[],used=new Set([...arr(threads),...arr(history)].map(x=>x&&typeof x==='object'&&x.id!=null?String(x.id):''));
+ let n=Math.floor(now)%M,id;
+ while(used.has(id='c'+n.toString(36).padStart(8,'0')))n=(n+1)%M;
+ const md=['chat','plan','draft','split'].includes(mode)?mode:'chat',L=lang==='en'?{
+  head:'You are the UrBoard assistant. Reply in English, briefly and kindly. Use no tools, take no actions and do not invent facts — if unsure, say so. Context below is background only.',
+  chat:'Answer the message.',plan:'Make a short plan: 3–7 concrete steps.',draft:'Write a concise draft based on the message.',split:'Split this into small, doable steps.',
+  t:'Task',step:'Step',note:'Note',prev:'Earlier in this conversation',you:'You',ai:'Assistant',msg:'Message'}:{
+  head:'Jesteś asystentem UrBoard. Odpowiadaj po polsku, krótko i życzliwie. Nie używaj narzędzi, nie wykonuj działań i nie wymyślaj faktów — gdy czegoś nie wiesz, powiedz to. Kontekst poniżej to tylko tło.',
+  chat:'Odpowiedz na wiadomość.',plan:'Ułóż krótki plan: 3–7 konkretnych kroków.',draft:'Napisz zwięzły szkic na podstawie wiadomości.',split:'Podziel to na małe, wykonalne kroki.',
+  t:'Zadanie',step:'Krok',note:'Notatka',prev:'Wcześniej w tej rozmowie',you:'Ty',ai:'Asystent',msg:'Wiadomość'};
+ const val=v=>typeof v==='string'?v.trim():typeof v==='number'&&Number.isFinite(v)?String(v):'';
+ const tk=task&&typeof task==='object'&&!Array.isArray(task)?[['t',120],['step',200],['note',400]]
+  .map(([k,m])=>[k,cut(val(task[k]),m).replace(/\s+/g,' ').trim()]).filter(x=>x[1]).map(([k,v])=>L[k]+': '+v):[];
+ const ex=[],H=arr(history),last=H[H.length-1],cid=md==='chat'&&last&&typeof last==='object'?last.id:undefined;
+ for(let i=H.length-1;cid!=null&&i>=0&&ex.length<2;i--){
+  const h=H[i];if(!h||typeof h!=='object'||h.id!==cid)break;
+  if(typeof h.q==='string'&&typeof h.a==='string'&&h.q.trim()&&h.a.trim())ex.unshift([h.q.trim(),h.a.trim()]);
+ }
+ const hs=ex.filter(([q,a])=>q.length<=400&&a.length<=1200),raw=cut(text,3000);
+ const build=(h,k)=>[L.head+'\n'+L[md],k&&tk.length?tk.join('\n'):'',
+  h&&hs.length?L.prev+':\n'+hs.map(([q,a])=>L.you+': '+q+'\n'+L.ai+': '+a).join('\n'):'',L.msg+':\n'+raw].filter(Boolean).join('\n\n');
+ let question=build(1,1);
+ if(question.length>8000)question=build(0,1);
+ if(question.length>8000)question=build(0,0);
+ question=cut(question,8000);
+ const at=new Date(Math.floor(now)).toISOString();
+ return {id,doc:{at,upd:at,title:cut(text.trim().replace(/\s+/g,' '),48),turns:[[question,'','wait']]},question};
+}
+function outcome82(ticket,threads){
+ const miss={status:'missing',answer:''};
+ if(!ticket||typeof ticket!=='object'||typeof ticket.id!=='string'||typeof ticket.question!=='string'||!Array.isArray(threads))return miss;
+ const th=threads.find(x=>x&&typeof x==='object'&&x.id===ticket.id),f=th&&Array.isArray(th.turns)?th.turns[0]:null;
+ if(!Array.isArray(f)||f.length<2||typeof f[0]!=='string'||typeof f[1]!=='string'||f[0]!==ticket.question)return miss;
+ const src=f[2];
+ if(src!==undefined&&typeof src!=='string')return miss;
+ if(src==='wait'||/^work:/.test(src||''))return {status:'waiting',answer:''};
+ return (src===undefined||src==='chat'||src==='sent')&&f[1].trim()?{status:'done',answer:f[1]}:{status:'failed',answer:''};
+}
+function voice82({C,SR,lang,busy,onState,onText,onError,grace=1500,limit=20000}){
+  // One utterance per session. Closures only: no DOM, no globals, nothing auto-sent.
+  const BAD={'not-allowed':'blocked','service-not-allowed':'blocked','audio-capture':'unavailable','network':'unavailable','language-not-supported':'unavailable'};
+  const call=(f,v)=>{try{if(typeof f==='function')f(v)}catch(_){}};
+  const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+  let cur=null,tail=Promise.resolve();
+  const lis=(s,on)=>{if(s.on!==on){s.on=on;call(onState,on)}};
+  const natStop=()=>{try{C.nativePromise('SpeechRecognition','stop',{}).catch(()=>{})}catch(_){}};
+  const settle=(s,kind,v)=>{
+    if(s.done||s!==cur)return;
+    s.done=true;cur=null;s.t.forEach(clearTimeout);
+    if(s.nat){s.nat=false;natStop()}
+    const r=s.rec;if(r){r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(_){}}
+    lis(s,false);
+    if(kind==='text')call(onText,v);else if(kind==='err')call(onError,v);
+  };
+  const finish=s=>{const x=s.text.trim();settle(s,x?'text':'err',x||'empty')};
+  async function nat(s){
+    let p=null;
+    try{p=await C.nativePromise('SpeechRecognition','requestPermissions',{})}catch(_){return settle(s,'err','blocked')}
+    if(s!==cur||s.stopping)return; // stale permission answer: never open the mic
+    if(p&&p.speechRecognition&&p.speechRecognition!=='granted')return settle(s,'err','blocked');
+    if(typeof busy==='function'&&busy())return settle(s,'err','busy');
+    await Promise.race([tail,wait(800)]); // let a previous native session release the mic
+    if(s!==cur||s.stopping)return;
+    s.nat=true;
+    try{
+      const pr=C.nativePromise('SpeechRecognition','start',{language:lang,maxResults:1,partialResults:false,popup:false});
+      tail=pr.then(()=>{},()=>{});
+      const r=await pr;s.nat=false;
+      const x=r&&Array.isArray(r.matches)&&r.matches[0];if(typeof x==='string')s.text=x;
+      finish(s);
+    }catch(e){
+      s.nat=false;const m=String(e&&e.message||e);
+      settle(s,'err',/permission/i.test(m)?'blocked':/not (available|implemented)/i.test(m)?'unavailable':'empty');
+    }
+  }
+  function web(s){
+    let r;try{r=s.rec=new SR()}catch(_){return settle(s,'err','unavailable')}
+    r.lang=lang;r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+    r.onresult=e=>{for(let i=e.resultIndex||0;i<e.results.length;i++){const q=e.results[i];if(q&&q.isFinal&&q[0])s.text+=(s.text?' ':'')+q[0].transcript}};
+    r.onerror=e=>{const m=BAD[e&&e.error];if(m)settle(s,'err',m)}; // no-speech/aborted settle via onend
+    r.onend=()=>finish(s);
+    try{r.start()}catch(_){settle(s,'err','unavailable')}
+  }
+  async function start(){ // call straight from the gesture handler
+    if(cur)return false; // re-entry: one session at a time
+    if(typeof busy==='function'&&busy()){call(onError,'busy');return false}
+    const useC=!!C&&typeof C.nativePromise==='function';
+    if(!useC&&typeof SR!=='function'){call(onError,'unavailable');return false}
+    const s=cur={text:'',t:[],on:false};
+    lis(s,true);if(s.done)return false;
+    s.t.push(setTimeout(()=>finish(s),limit)); // hung guard
+    if(useC)nat(s).catch(()=>{});else web(s);
+    return !s.done;
+  }
+  function stop(){
+    const s=cur;if(!s||s.stopping)return;
+    s.stopping=true;lis(s,false);
+    if(s.nat)natStop();
+    if(s.rec)try{s.rec.stop()}catch(_){}
+    s.t.push(setTimeout(()=>finish(s),grace)); // late results window, then settle
+  }
+  function cancel(){const s=cur;if(s)settle(s,'cancel')}
+  return {start,stop,cancel,active:()=>!!cur};
+}
+function coach82({i,desc,kind,low,lang,minutes,preferred}={}){
+ i=i||{};desc=desc||{};
+ const L=(e,p)=>lang==='en'?e:p,clip=(s,n)=>{s=String(s||'').replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
+ const title=clip(i.t,40),q=title?L(`“${title}”`,`„${title}”`):L('this task','tego zadania');
+ const norm=String(i.t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const R=[['code',/\b(kod|code|coding|program|bug|debug|skrypt|script|aplikac|deploy|refakt|refact|commit|python|javascript)|\b(app|api|css|html|js)\b/],
+  ['math',/\b(matm|matema|math|algebr|geometr|calk|rownan|equation|calculus|statyst|statist|fizyk|physic)/],
+  ['study',/\b(ucz|naucz|nauk|study|studi|learn|egzam|exam|kolok|sprawdzian|quiz|fiszk|flashcard|lektur|homework|wyklad|lecture|powtor|revis)/],
+  ['mail',/\b(e-?mail|mail|wiadomo|odpisa|reply|message|newsletter|inbox)/],
+  ['admin',/\b(faktur|invoice|rachun|bill|podat|tax|urzad|formularz|form\b|wnios|dokument|document|umow[aey]\b|contract|bank|przelew|oplat|zaplac|pay|ubezpiecz|insurance|zus|paszport|passport|rejestr|regist)/],
+  ['call',/\b(zadzwon|dzwon|telefon|call|phone|appointment|wizyt|umowic|umow (sie|wizyt))/],
+  ['move',/\b(trening|trenu|cwicz|exercis|workout|bieg|run|jog|silown|gym|spacer|walk|joga|yoga|rower|bike|stretch|rozciag|plywa|swim|basen)/],
+  ['home',/\b(sprzat|porzad|clean|tidy|pranie|laundry|naczyn|zmywa|dish|zakup|shopping|grocer|gotow|cook|obiad|odkurz|vacuum|smieci|trash|ogarn|kuchni|kitchen|lazienk|bathroom|declutter)/],
+  ['create',/\b(pisa|napisz|esej|essay|wypracow|artykul|article|blog|tekst|text|rozdzial|chapter|story|opowiad|wiersz|poem|rysu|draw|szkic|sketch|design|logo|ilustr|illustr|grafik|graphic|prezentac|slide|slajd|video|wideo|muzyk|music|piosenk|song|maluj|paint)/],
+  ['work',/\b(raport|report|spotkan|meeting|klient|client|projekt|project|analiz|analys|excel|arkusz|spreadsheet|budzet|budget|ofert|proposal|prac[aey]\b|work)/],
+  ['list',/\b(lista|liste|list\b|checklist|to-?do)/]];
+ const K={mail:'mail',email:'mail',study:'study',math:'math',writing:'create',creative:'create',design:'create',code:'code',coding:'code',admin:'admin',call:'call',work:'work',list:'list',exercise:'move',sport:'move',household:'home',home:'home'};
+ const hit=(R.find(([,r])=>r.test(norm))||[])[0];
+ let c=K[kind];
+ if(!c||c==='list'&&hit||c==='work'&&hit&&hit!=='study'||c==='study'&&hit==='math')c=hit||c||'other';
+ const m=Math.round(+minutes)||0,b=Math.max(2,Math.min(low?10:25,m>0?Math.max(1,m-2):(low?10:20)));
+ const S={
+  math:L([`Write down the first problem and underline what is given and what is asked.`,`Spend ${b} min on just that problem; if stuck, look at a similar worked example.`,`Check the result (plug it in or compare the answer) and mark the hardest step.`],
+   [`Zapisz treść pierwszego zadania i podkreśl, co jest dane, a co szukane.`,`Przez ${b} min rozwiązuj tylko to zadanie; gdy utkniesz, zajrzyj do podobnego przykładu.`,`Sprawdź wynik (podstaw lub porównaj z odpowiedzią) i zaznacz najtrudniejszy krok.`]),
+  study:L([`Open the materials for ${q} and read only the first heading.`,`For ${b} min, work through one section and note the 3 key ideas.`,`Close your notes and answer one question about that section from memory.`],
+   [`Otwórz materiały do ${q} i przeczytaj tylko pierwszy nagłówek.`,`Przez ${b} min przerób jedną część i zapisz 3 najważniejsze pojęcia.`,`Zamknij notatki i odpowiedz z pamięci na jedno pytanie z tej części.`]),
+  code:L([`Open the project and write one sentence: what should work after this session.`,`For ${b} min, make the smallest change you can run or test.`,`Run it, check the result and jot down the next step in the task note.`],
+   [`Otwórz projekt i zapisz jednym zdaniem, co ma działać po tej sesji.`,`Przez ${b} min zrób najmniejszą zmianę, którą da się uruchomić lub przetestować.`,`Uruchom, sprawdź efekt i zapisz następny krok w notatce zadania.`]),
+  create:L([`Open a blank file for ${q} and write one sentence or make one quick sketch.`,`For ${b} min, keep creating without fixing — a rough first version counts.`,`Look it over and mark one thing to improve next time.`],
+   [`Otwórz pusty plik do ${q} i zapisz jedno zdanie albo zrób szybki szkic.`,`Przez ${b} min twórz bez poprawiania — liczy się pierwsza wersja.`,`Przejrzyj całość i zaznacz jedną rzecz do poprawy następnym razem.`]),
+  mail:L([`Open your email and write just the first sentence.`,`Add the key information or question, short and specific.`,`Check the recipient and tone, then send it or save it as a draft.`],
+   [`Otwórz pocztę i napisz tylko pierwsze zdanie wiadomości.`,`Dopisz najważniejszą informację lub pytanie — krótko i konkretnie.`,`Sprawdź adresata i ton, potem wyślij albo zapisz jako szkic.`]),
+  work:L([`Open the files for ${q} and write down what result you want at the end.`,`For ${b} min, do the first concrete part without polishing it.`,`Note what is left and who or what you need for the next step.`],
+   [`Otwórz pliki do ${q} i zapisz, jaki efekt chcesz mieć na koniec.`,`Przez ${b} min zrób pierwszą konkretną część, bez dopracowywania.`,`Zapisz, co zostało i kto lub co jest potrzebne do następnego kroku.`]),
+  admin:L([`Find one document or link you need for ${q} and open it.`,`Fill in or check the first fields; list any missing details.`,`Save the confirmation or reference number and note any deadline.`],
+   [`Znajdź jeden dokument lub link potrzebny do ${q} i otwórz go.`,`Wypełnij lub sprawdź pierwsze pola; brakujące dane wypisz na liście.`,`Zapisz potwierdzenie lub numer sprawy i zanotuj termin, jeśli jest.`]),
+  call:L([`Write down the number and one sentence: why you are calling.`,`Add 2–3 questions or points you want to settle.`,`Make the call and note what was agreed and the next step.`],
+   [`Zapisz numer i jedno zdanie: w jakiej sprawie dzwonisz.`,`Dopisz 2–3 pytania lub sprawy, które chcesz załatwić.`,`Zadzwoń i od razu zanotuj ustalenia oraz następny krok.`]),
+  move:L([`Put on your shoes or lay out your mat where you can see it.`,`Move for ${b} min at an easy pace — a warm-up counts.`,`Stretch for a moment and note what you managed to do.`],
+   [`Załóż buty albo rozłóż matę w widocznym miejscu.`,`Ruszaj się przez ${b} min w spokojnym tempie — rozgrzewka też się liczy.`,`Rozciągnij się chwilę i zapisz, co udało się zrobić.`]),
+  home:L([`Pick up one item and put it where it belongs.`,`Set a ${b}-min timer and tackle one area, like a counter or a shelf.`,`Stop when the timer ends and note what is left for next time.`],
+   [`Weź jedną rzecz i odłóż ją na miejsce.`,`Nastaw minutnik na ${b} min i ogarnij jeden obszar, np. blat albo półkę.`,`Gdy minutnik zadzwoni, zapisz, co zostało na następny raz.`]),
+  list:L([`Do or tick off the easiest item on the list.`,`For ${b} min, go through the next items in order.`,`Mark what is done and pick one item for next time.`],
+   [`Zrób albo odhacz najprostszą pozycję z listy.`,`Przez ${b} min idź po kolei przez kolejne pozycje.`,`Zaznacz, co gotowe, i wybierz jedną pozycję na następny raz.`]),
+  other:L([`Write one sentence about what “done” means for ${q}.`,`For ${b} min, do the first visible part.`,`Write down the next step so it is easy to come back.`],
+   [`Zapisz jednym zdaniem, co znaczy „gotowe” dla ${q}.`,`Przez ${b} min zrób pierwszą widoczną część.`,`Zapisz następny krok, żeby łatwo było wrócić.`])};
+ const steps=(S[c]||S.other).slice(),st=clip(i.step||desc.step,90),resume=!!st&&(preferred==='resume'||!!i.step&&preferred!=='tiny');
+ if(resume)steps[0]=L(`Go back to your last step: ${st}`,`Wróć do ostatniego kroku: ${st}`);
+ else if(c==='mail'&&desc.doc)steps[0]=L('Open the draft and read the first sentence.','Otwórz szkic i przeczytaj pierwsze zdanie.');
+ else if(i.note)steps[0]=L('Glance at your note, then: ','Zerknij na swoją notatkę, potem: ')+steps[0][0].toLowerCase()+steps[0].slice(1);
+ const why=clip(desc.why,40);
+ const intro=(why?why+'. ':'')+(resume?L('Pick up where you left off.','Wróćmy do ostatniego kroku.'):low||preferred==='tiny'?L('Just 2 minutes to start — the rest only if it flows.','Tylko 2 minuty na start — reszta, jeśli pójdzie.'):L(`2 minutes to start, then about ${b} min.`,`2 minuty na start, potem ok. ${b} min.`));
+ return {intro,steps};
+}
+function intent82(q){
+ let s=String(q||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.!?…,:;]+/g,' ').replace(/\s+/g,' ').trim();
+ s=s.replace(/^(hej|hey|hi|ok|okej|prosze|please|pls)\s+/,'').replace(/\s+(prosze|please|pls)$/,'');
+ if(!s||s.length>40||s.split(' ').length>6)return 'chat';
+ const R=[['suggest',/^(co (teraz|dalej)( (robic|zrobic))?|co (mam|moge) (teraz )?(robic|zrobic)|co nastepne|podpowiedz( cos)?|zaproponuj (cos|zadanie)|what (next|now)|what should i do( next| now)?|suggest (something|a task)|next task)$/],
+  ['split',/^((rozbij|podziel|rozpisz)( to| zadanie| to zadanie)?( na (kroki|male kroki|mniejsze kroki|czesci))?|(break|split) (it|this|the task|this task) (down|up)|break down (the|this) task|male kroki|small steps)$/],
+  ['draft',/^((przygotuj|napisz|zrob|stworz) (mi )?(szkic|wersje robocza|draft)|(prepare|write|make) (me )?(a )?draft|draft (it|this)|szkic)$/],
+  ['plan',/^((zrob|uloz|przygotuj|stworz|daj) (mi )?plan( dnia| na dzis| na dzisiaj)?|(make|create|give me) (me )?(a |my )?plan( for today)?|plan (my day|dnia|na dzis|na dzisiaj))$/]];
+ return (R.find(([,r])=>r.test(s))||['chat'])[0];
+}
+// End companion engines
+// Keep only the thread pointers on this device. The synced chat owns the content.
+let owner82='',ticket82=null,busy82=false,voiceCtl82,show82={},answer82='',timer82,viewTask82;
+const local82=()=>bucket78('companion82');
+function bind82(){
+ const owner=scope77();if(owner===owner82)return;
+ owner82=owner;ticket82=ubRead(local82());
+ if(!ticket82||!/^c[a-z0-9]{8}$/.test(ticket82.id))ticket82=null;
+ busy82=false;viewTask82=null;show82={};answer82='';
+ clearTimeout(timer82);clearInterval(AST.ty);voiceCtl82?.cancel();$('abq').value='';$('abt').textContent='';$('panel82').replaceChildren()
+}
+function thread82(id){return threads.find(x=>x.id===id)}
+function rememberTicket82(t){ticket82=t;ubWrite(local82(),t)}
+function result82(t){
+ const th=thread82(t.id),question=th?.turns?.[0]?.[0];
+ return question&&ubH(question)===t.hash?outcome82({id:t.id,question},[th]):{status:'missing'}
+}
+function read82(t=ticket82){
+ if(!t||t!==ticket82||owner82!==scope77())return;
+ const result=result82(t);
+ if(result.status==='done'){
+   const fresh=t.phase!=='done';
+   if(fresh){t.phase='done';rememberTicket82(t);clearTimeout(timer82)}
+   if(fresh||!show82.view){
+     paint82({view:'reply',title:thread82(t.id)?.title||'',canSave:true},result.answer);
+     if($('abub').hidden)$('abody').classList.add('ready82')
+   }
+   return
+ }
+ if(t.phase==='done'){
+   if(result.status==='missing'&&got.chat){rememberTicket82(null);home82()}
+   return
+ }
+ if(result.status==='failed'||result.status==='missing'&&got.chat&&Date.now()-t.at>30000&&!SY.q.has(syK('chat',t.id))){
+   paint82({view:'error'},lang80('This message is no longer available.','Ta wiadomość nie jest już dostępna.'));return
+ }
+ const late=Date.now()-t.at>150000,stage=late?'late':t.phase;
+ const retry=!busy82&&!['sync','sending','sent'].includes(stage);
+ if(!show82.view||show82.stage!==stage||show82.canRetry!==retry)
+  paint82({view:retry?'error':'wait',stage,canRetry:retry},message78(stage));
+ clearTimeout(timer82);
+ if(!late)timer82=setTimeout(()=>read82(t),Math.max(500,t.at+150200-Date.now()))
+}
+async function fire82(t){
+ if(t!==ticket82||busy82||scope77()!==owner82||!account78())return;
+ const valid=()=>t===ticket82&&owner82===scope77()&&!!account78()&&t.phase!=='done';
+ busy82=true;t.at=Date.now();t.phase='sync';rememberTicket82(t);read82(t);
+ try{
+   const pending=()=>SY.q.has(syK('chat',t.id));
+   if(!navigator.onLine){t.phase='offline';return}
+   if(pending())syTick();
+   for(let j=0;j<90&&valid()&&(pending()||result82(t).status==='missing');j++)await new Promise(r=>setTimeout(r,140));
+   if(!valid())return;
+   const safe=()=>valid()&&!pending()&&result82(t).status==='waiting';
+   if(!safe()){t.phase='error';return}
+   t.phase='sending';read82(t);
+   const state=await call78(t.id,safe);
+   if(valid())t.phase=state==='ok'?'sent':state
+ }catch(_){if(valid())t.phase='error'}
+ finally{if(t===ticket82&&owner82===scope77()){busy82=false;rememberTicket82(t);read82(t)}}
+}
+function send82(text,mode='chat'){
+ bind82();
+ if(busy82||ticket82&&ticket82.phase!=='done')return;
+ if(!account78()||!got.chat||navigator.onLine===false){
+   return paint82({view:'error'},lang80('Connect your synced board to ask Claude. Your text stays here.','Połącz tablicę z chmurą, żeby zapytać Claude. Tekst zostaje tutaj.'))
+ }
+ const past=mode==='chat'&&ticket82?[...(ticket82.past||[]),ticket82.id].slice(-2):[];
+ const history=past.map(id=>thread82(id)).filter(x=>x?.turns?.[0]?.[1]).map(x=>({id:past[0],q:x.title,a:x.turns[0][1]}));
+ const turn=makeTurn82({now:Date.now(),threads,history,text,lang:LANG,mode});
+ if(!turn)return;
+ const t={id:turn.id,hash:ubH(turn.question),past,phase:'sync',at:Date.now()};
+ rememberTicket82(t);
+ put('chat',t.id,turn.doc);
+ if(mode==='chat'||show82.view==='custom')$('abq').value='';
+ fire82(t)
+}
+function fit82(){
+ const b=$('abub');if(b.hidden)return;
+ const v=window.visualViewport,r=$('abody').getBoundingClientRect();
+ const top=v?.offsetTop||0,bottom=Math.min(innerHeight,top+(v?.height||innerHeight));
+ const base=Math.min(r.top-10,bottom-10);
+ const fixed=base-top<312||bottom<innerHeight-100;
+ b.classList.toggle('float82',fixed);
+ b.style.setProperty('--floor82',Math.max(8,innerHeight-bottom+8)+'px');
+ b.style.setProperty('--room82',Math.max(130,(fixed?bottom-8:base)-top-12)+'px')
+}
+function actions82(){
+ const E=esc,L=lang80,m=show82;
+ $('panel82').innerHTML=bubbleBody82(m.view==='custom'?{view:'error'}:m,L,E);
+ const lock=!!ticket82&&ticket82.phase!=='done';
+ $('abq').disabled=lock;$('abf').querySelector('[type=submit]').disabled=lock;$('mic82').disabled=lock;
+ $('abq').maxLength=3000;
+ $('abq').placeholder=lock?L('Waiting for reply…','Czekam na odpowiedź…'):L('Ask Claude','Zapytaj Claude');
+ $('mic82').title=$('mic82').ariaLabel=L('Dictate a question','Podyktuj pytanie');
+ $('abq').setAttribute('aria-label',L('Ask Claude','Zapytaj Claude'));
+ $('abody').setAttribute('aria-expanded',String(!$('abub').hidden));
+ fit82();requestAnimationFrame(fit82)
+}
+function paint82(m,s){
+ clearInterval(AST.ty);$('abub').querySelector('.ablk')?.remove();show82=m;answer82=String(s||'');
+ $('abt').textContent=answer82;$('abt').scrollTop=0;$('scroll82').scrollTop=0;
+ actions82();astMood(m.view==='wait'?'think':m.view==='error'?'surprised':'happy',3000)
+}
+function home82(){
+ viewTask82=null;
+ const L=lang80;
+ paint82({view:'idle'},(pName()?L('Hi ','Cześć, ')+pName().split(/\s+/)[0]+'! '+L('I’m ','Tu '):L('Hi, I’m ','Cześć, tu '))+astName()+'. '+L('What would help?','W czym pomóc?'))
+}
+function toggle82(on){
+ bind82();
+ if(!on){$('abq').blur();voiceCtl82?.cancel();$('abody').setAttribute('aria-expanded','false');return}
+ if(ticket82)read82();
+ if(!show82.view)home82();
+ $('abody').classList.remove('ready82');actions82();
+ if(matchMedia('(hover:hover)').matches&&!$('abq').disabled)$('abq').focus({preventScroll:true})
+}
+function localTask82(action){
+ const L=lang80;
+ let pick=show82.view==='task'&&viewTask82;
+ if(pick&&(!available79(byId(pick.i.id))||pick.i.t!==byId(pick.i.id)?.t))pick=null;
+ const next=pick?{...pick,i:byId(pick.i.id)}:choose81();
+ if(!next){
+   if(action==='plan'||action==='draft'){
+     paint82({view:'custom',mode:action},action==='plan'?L('What should Claude plan?','Co Claude ma zaplanować?'):L('What should Claude write?','Co Claude ma napisać?'));
+     $('abq').focus({preventScroll:true});return
+   }
+   paint82({view:'error'},L('No free task right now. Tell me what you’d like to plan or draft.','Nie ma teraz wolnego zadania. Napisz, co chcesz zaplanować lub przygotować.'));
+   return
+ }
+ viewTask82=next;
+ const {i,p}=next,desc=describe81(i,p),src=make77(i,LANG==='pl');
+ const plan=coach82({i,desc,kind:src.kind,low:feel()<50,lang:LANG,minutes:desc.minutes||i.min||15,preferred:aid81(i)?.action||''});
+ if(action==='suggest')return paint82({view:'task',title:i.t,reason:"",step:plan.steps[0]},plan.intro);
+ if(action==='draft'){
+   const v=saved77(i.id)||outline81(i)||src;
+   let body=[v.subject,display77({body:v.body||'',checks:(v.checks||[]).map(x=>typeof x==='string'?{s:x}:x)})].filter(Boolean).join('\n\n');
+   if(!body||body.trim()===i.t)body=[i.t,...plan.steps].join('\n');
+   return paint82({view:'draft',canSave:true,cloud:!!account78()&&body.length<=3000},body)
+ }
+ const steps=plan.steps.slice(0,3);
+ if(action==='plan'){
+   const n=Math.max(3,Math.min(feel()<50?12:27,Math.round(Number(desc.minutes||i.min)||15)));
+   const mid=Math.max(1,n-2);steps[1]=steps[1].replace(/\d+(-min| min)/,mid+'$1');
+   [1,mid,1].forEach((time,k)=>{if(!/\d+[- ]min/.test(steps[k]))steps[k]=time+' min · '+steps[k]})
+ }
+ paint82({view:action,steps,step:steps[0],canSave:true},i.t)
+}
+$('panel82').onclick=e=>{
+ const b=e.target.closest('[data-do82]');if(!b)return;
+ const act=b.dataset.do82;
+ if(scope77()!==owner82){bind82();home82();return}
+ if(act==='retry')return fire82(ticket82);
+ if(act==='new'||act==='back'){
+   rememberTicket82(null);
+   return home82()
+ }
+ if(act==='refine')return send82(answer82,'draft');
+ if(act==='copy')return navigator.clipboard?.writeText(answer82).then(()=>toast(t('Copied'))).catch(()=>toast(lang80('Select the text to copy.','Zaznacz tekst do skopiowania.')));
+ if(act==='save'){
+   const txt=[answer82,...(show82.steps||[]).map((s,k)=>(k+1)+'. '+s)].join('\n');
+   if(notes.some(n=>n.t===txt))return toast(t('Already in Notes'));
+   const now=new Date();
+   commit([{c:'notes',id:'n82'+now.getTime().toString(36),prev:null,next:{t:txt,cat:noteCat(txt),pr:2,lv:0,at:now.toISOString()}}],t('Saved to Notes'));
+   b.textContent=lang80('Saved','Zapisano');b.disabled=true;return
+ }
+ localTask82(act)
+};
+function dictate82(){
+ if(voiceCtl82?.active())return voiceCtl82.stop();
+ const el=$('abq'),btn=$('mic82'),L=lang80;
+ const err={blocked:L('Allow microphone access or use keyboard dictation.','Zezwól na mikrofon lub użyj dyktowania na klawiaturze.'),busy:L('Finish the recording first.','Najpierw zakończ nagranie.'),empty:L('I didn’t hear anything. Try again.','Nic nie słyszę. Spróbuj ponownie.'),unavailable:APPK()==='windows'?L('Use Windows + H to dictate here.','Użyj Windows + H, żeby dyktować.'):L('Use the microphone on your keyboard.','Użyj mikrofonu na klawiaturze.')};
+ voiceCtl82=voice82({C:CAPN(),SR:window.SpeechRecognition||window.webkitSpeechRecognition,lang:LOC(),busy:recOn,
+  onState:on=>{btn.setAttribute('aria-pressed',String(on));btn.title=btn.ariaLabel=on?L('Stop listening','Zatrzymaj słuchanie'):L('Dictate a question','Podyktuj pytanie');btn.innerHTML=on?'■':ic('mic');el.placeholder=on?t('Listening…'):L('Ask Claude','Zapytaj Claude')},
+  onText:x=>{if($('abub').hidden||el.disabled||scope77()!==owner82)return;el.value=(el.value.trim()+' '+x).trim().slice(0,3000);el.focus({preventScroll:true})},
+  onError:k=>{if(!$('abub').hidden){el.focus({preventScroll:true});toast(err[k]||err.unavailable)}}});
+ voiceCtl82.start()
+}
+$('mic82').innerHTML=ic('mic');$('mic82').onclick=dictate82;
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,fit82);
+window.addEventListener('resize',fit82);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)voiceCtl82?.cancel();else if(!$('abub').hidden)toggle82(true)});
+$('abf').onsubmit=e=>{
+ e.preventDefault();const el=$('abq'),text=el.value.trim();if(!text||el.disabled)return;
+ voiceCtl82?.cancel();
+ if(show82.view==='custom'&&account78())return send82(text,show82.mode);
+ const cmd=intent82(text);
+ if(cmd!=='chat'&&!CLOUD&&(account78()||choose81())){el.value='';localTask82(cmd);return}
+ if(account78())return send82(text);
+ el.value='';astAsk(text)
+};
+{
+ const css=document.createElement('style');css.textContent=bubbleStyle82()+`
+ #asst:not(.peek){z-index:42}
+ #abub{max-height:var(--room82,65vh);grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:var(--card);backdrop-filter:blur(24px);overflow:visible}
+ #abub.float82{position:fixed;left:12px;bottom:var(--floor82)}
+ #abub.float82::after{display:none}
+ #scroll82{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+ #abub #abt,#abub .buddy82 ol{max-height:none;overflow:visible}
+ #abub #abt{margin:2px 0 10px;user-select:text;-webkit-user-select:text}
+ #abub .abn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #abub .abf{display:flex;flex-flow:row nowrap;min-width:0}
+ #abub .abf .pill{min-width:44px;padding:0 12px;flex:0 0 auto;background:var(--accent);color:var(--on-accent)}
+ #abub .abf input{width:0;flex:1}
+ #abub .abf button{min-height:44px}
+ #mic82{width:42px;border-radius:12px;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+ #mic82[aria-pressed=true]{color:var(--on-accent);background:var(--accent)}
+ #mic82 svg{width:19px;height:19px}
+ #abub .buddy82 .b82k{min-height:32px}
+ #abub .buddy82 button.p{background:var(--accent);color:var(--on-accent)}
+ #abody.ready82:after{content:'';position:absolute;top:3px;right:10%;width:12px;height:12px;border-radius:100%;background:var(--accent);box-shadow:0 0 0 3px var(--card)}
+ `;document.head.append(css)
+}
 async function astAsk(q){AST.last=Date.now();clearInterval(AST.ty);const ol=$('abub').querySelector('.ablk');if(ol)ol.remove();if(!SAM)await aiTry();
-  if(!SAM&&canRelay()){chat.push([q,'','wait']);saveChat();shown=null;const a=document.createElement('a');a.className='pill ablk';a.href=clink();a.target='_blank';a.rel='noopener';a.textContent=t('Open the board in Claude ↗');$('abt').after(a);return astSay(t('Sent to your board in Claude: the answer comes in the chat.'),'happy')}
+  if(!SAM&&account78())return send82(q);
   if(!SAM){const a=document.createElement('a');a.className='pill ablk';a.href='https://claude.ai/new?q='+encodeURIComponent(q);a.target='_blank';a.rel='noopener';a.textContent=t('Ask in claude.ai ↗');$('abt').after(a);return astSay(t('Claude isn’t connected in this app: {w}',{w:aiWhy()}),'sad')}$('abt').textContent='…';astMood('think');
   try{const o=await SAM(askPrompt(q)+`\nThis message comes from Frank's desk companion. Answer as ${astName()}: ${astPersona()} Stay in character. "reply" at most 30 words, in the app language. Also add "mood": "happy" | "sad" | "surprised" | "neutral" to the JSON object, matching your reply.`,{cache:false,...mopts()});countAsk();
     const r=pj(o&&o.text),rp=typeof r.reply==='string'?r.reply:'',done=applyAI(Array.isArray(r.actions)?r.actions.slice(0,20):[]);chat.push([q,rp]);shown=tk(chat[chat.length-1]);saveChat();
@@ -8430,7 +8864,7 @@ async function syTick(){if(!SY.on||SY.busy||document.hidden||!BKC.every(c=>RAW[c
   catch(e){SY.err=syErr(e)}finally{SY.busy=false;syShow();pump78()}}
 // Claude copies sync when it's switched on (a synced setting); the file version when it's signed in
 function syStart(){const mode=MCP&&S.sync?'mcp':!CLOUD&&SY.ses?'rest':'';if(mode===SY.mode&&SY.on===!!mode)return;clearInterval(SY.tm);SY.members=null;SY.q.clear();SY.mode=mode;SY.on=!!mode;SY.err='';
-  if(SAM&&SAM.shim&&mode!=='rest'){SAM=null;AIX='';aiUI()}if(mode==='rest')aiProbe();
+  if(owner82)bind82();if(SAM&&SAM.shim&&mode!=='rest'){SAM=null;AIX='';aiUI()}if(mode==='rest')aiProbe();
   if(mode){try{SY.since=localStorage.getItem('frank-board.sync.'+mode)||''}catch(_){SY.since=''}SY.tm=setInterval(syTick,mode==='mcp'?10000:4000);setTimeout(syTick,300);syMembers()}
   syShow();if(setD.open)renderSettings()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syTick()});
@@ -8546,7 +8980,7 @@ async function mdUse(h,k){const w=mdLib().find(x=>x.h===h);if(!w||MD.busy)return
 const bvTxt=()=>BV?t('Version from {d}',{d:new Date(BV*1000).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}):t('Version: straight from the source');
 // what changed lately, in Frank's words; after an update the board says so once
 // What’s new (Settings › What’s new): newest release first; each is [date, [headline EN, PL], [[title EN, title PL, detail EN, detail PL], …]]
-const NEWS=[["2026-12-14", ["An easier start", "Łatwiejszy start"], [["One thing", "Jedna rzecz", "Open Now to start with one task. More reveals your tools. Full day restores the detailed view.", "W Teraz zacznij od jednego zadania. Więcej pokazuje narzędzia. Pełny widok przywraca szczegóły."], ["Flexible planning", "Elastyczny plan", "Open Autopilot to reschedule missed flexible tasks or prepare drafts while the app is open. Cloud review is optional.", "W Autopilocie włącz przesuwanie elastycznych zadań i przygotowanie szkiców przy otwartej aplikacji. Wysyłka do Claude jest opcjonalna."]]],["2026-12-14", ["One thing at a time", "Jedna rzecz naraz"], [["Drafts", "Szkice", "Autopilot can turn task notes into drafts on this device. Choose Prepare drafts from tasks.", "W Autopilocie wybierz Przygotuj szkice z zadań. Szkice zostają na urządzeniu."], ["One thing", "Jedna rzecz", "Hide the rest of the day and set a return reminder inside your draft.", "Ukryj resztę dnia i ustaw przypomnienie o powrocie w szkicu."], ["Claude", "Claude", "Share a draft from your phone or review a saved cloud answer.", "Udostępnij szkic z telefonu lub sprawdź zapisaną odpowiedź z chmury."]]],["2026-12-14", ["An easier way back", "Łatwiej wrócić"], [["One draft", "Jeden szkic", "Open your task or its email tools and resume the same local draft.", "Wróć do tego samego lokalnego szkicu z zadania lub z edytora maili."], ["Protect important work", "Czas na priorytety", "Autopilot protects a first step before small chores. Capture conversational tasks in Quick plan.", "Autopilot rezerwuje czas na ważny krok przed drobiazgami. Wpisz kilka spraw jednym zdaniem w Szybkim planie."], ["Find your way back", "Łatwy powrót", "Add a return shortcut in Habits. Try the optional four-week check in My progress.", "Dodaj skrót powrotu w Nawykach i wypróbuj czterotygodniowy pomiar w Moich postępach."]]],["2026-12-14", ["Autopilot and Claude", "Autopilot i Claude"], [["Autopilot", "Autopilot", "Choose up to three tasks that fit your day. Turn on a daily run if you want it to happen when you open the app.", "Zaplanuj do trzech zadań. Włącz codzienny start, żeby aplikacja robiła to po otwarciu."], ["Turn notes into work", "Z notatki do działania", "Separate actions, decisions and open questions. Save a summary, add tasks and prepare drafts together.", "Oddziel zadania od decyzji i pytań. Zapisz podsumowanie, dodaj zadania i przygotuj szkice jednym przyciskiem."], ["Claude on your phone", "Claude na telefonie", "A signed-in board can send a draft to a configured cloud routine. Wait for acceptance, then check Now for the reply.", "Na zalogowanej tablicy możesz wysłać szkic do skonfigurowanej chmury. Poczekaj na przyjęcie. Odpowiedź znajdziesz w Teraz."]]],["2026-12-14", ["Work inside a task", "Pracuj w zadaniu"], [["Work here", "Zrób tutaj", "Open a task in Now or Tasks. Build your draft, tick a list or use a saved note. Only you can mark it finished.", "Otwórz zadanie w Teraz lub w Zadaniach. Przygotuj szkic, odhacz listę lub skorzystaj z notatki. Ty decydujesz o zakończeniu."], ["Improve with Claude", "Dopracuj z Claude", "Ask for a separate suggestion. Review it before applying. Nothing is sent to the recipient.", "Poproś o osobną propozycję i sprawdź ją przed użyciem. Nic nie trafi do odbiorcy."], ["Time for you", "Czas dla Ciebie", "The suggested session adapts to your availability, energy and recent work.", "Długość sesji zależy od wolnego czasu, energii i ostatnich sesji."]]],["2026-12-14", ["Speak a plan", "Podyktuj plan"], [["Quick plan", "Szybki plan", "In Now or Notes, say “next task” between actions. Review times before adding. Drafts are never sent.", "W Teraz lub Notatkach powiedz „następne zadanie” między czynnościami. Sprawdź godziny. Szkice nie są wysyłane."], ["My progress", "Moje postępy", "Compare two full weeks of tasks and sessions in Now.", "Porównaj dwa okresy po 7 pełnych dni w widoku Teraz."], ["Test yourself", "Sprawdź się", "Use a study note to practise recall on this device.", "Powtarzaj materiał z notatki na tym urządzeniu."]]],['2026-12-14',['Plan the next two hours','Zaplanuj kolejne 2 godziny'],[
+const NEWS=[["2026-12-14", ["Your assistant", "Twój asystent"], [["Ask from the bubble", "Zapytaj w dymku", "Tap your companion for one step, a short plan or a draft. Dictate and review before sending. Claude can answer while your PC is off.", "Dotknij asystenta, żeby wybrać pierwszy krok, ułożyć plan lub zacząć szkic. Podyktuj pytanie i sprawdź je przed wysłaniem. Claude odpowiada też przy wyłączonym komputerze."]]],["2026-12-14", ["An easier start", "Łatwiejszy start"], [["One thing", "Jedna rzecz", "Open Now to start with one task. More reveals your tools. Full day restores the detailed view.", "W Teraz zacznij od jednego zadania. Więcej pokazuje narzędzia. Pełny widok przywraca szczegóły."], ["Flexible planning", "Elastyczny plan", "Open Autopilot to reschedule missed flexible tasks or prepare drafts while the app is open. Cloud review is optional.", "W Autopilocie włącz przesuwanie elastycznych zadań i przygotowanie szkiców przy otwartej aplikacji. Wysyłka do Claude jest opcjonalna."]]],["2026-12-14", ["One thing at a time", "Jedna rzecz naraz"], [["Drafts", "Szkice", "Autopilot can turn task notes into drafts on this device. Choose Prepare drafts from tasks.", "W Autopilocie wybierz Przygotuj szkice z zadań. Szkice zostają na urządzeniu."], ["One thing", "Jedna rzecz", "Hide the rest of the day and set a return reminder inside your draft.", "Ukryj resztę dnia i ustaw przypomnienie o powrocie w szkicu."], ["Claude", "Claude", "Share a draft from your phone or review a saved cloud answer.", "Udostępnij szkic z telefonu lub sprawdź zapisaną odpowiedź z chmury."]]],["2026-12-14", ["An easier way back", "Łatwiej wrócić"], [["One draft", "Jeden szkic", "Open your task or its email tools and resume the same local draft.", "Wróć do tego samego lokalnego szkicu z zadania lub z edytora maili."], ["Protect important work", "Czas na priorytety", "Autopilot protects a first step before small chores. Capture conversational tasks in Quick plan.", "Autopilot rezerwuje czas na ważny krok przed drobiazgami. Wpisz kilka spraw jednym zdaniem w Szybkim planie."], ["Find your way back", "Łatwy powrót", "Add a return shortcut in Habits. Try the optional four-week check in My progress.", "Dodaj skrót powrotu w Nawykach i wypróbuj czterotygodniowy pomiar w Moich postępach."]]],["2026-12-14", ["Autopilot and Claude", "Autopilot i Claude"], [["Autopilot", "Autopilot", "Choose up to three tasks that fit your day. Turn on a daily run if you want it to happen when you open the app.", "Zaplanuj do trzech zadań. Włącz codzienny start, żeby aplikacja robiła to po otwarciu."], ["Turn notes into work", "Z notatki do działania", "Separate actions, decisions and open questions. Save a summary, add tasks and prepare drafts together.", "Oddziel zadania od decyzji i pytań. Zapisz podsumowanie, dodaj zadania i przygotuj szkice jednym przyciskiem."], ["Claude on your phone", "Claude na telefonie", "A signed-in board can send a draft to a configured cloud routine. Wait for acceptance, then check Now for the reply.", "Na zalogowanej tablicy możesz wysłać szkic do skonfigurowanej chmury. Poczekaj na przyjęcie. Odpowiedź znajdziesz w Teraz."]]],["2026-12-14", ["Work inside a task", "Pracuj w zadaniu"], [["Work here", "Zrób tutaj", "Open a task in Now or Tasks. Build your draft, tick a list or use a saved note. Only you can mark it finished.", "Otwórz zadanie w Teraz lub w Zadaniach. Przygotuj szkic, odhacz listę lub skorzystaj z notatki. Ty decydujesz o zakończeniu."], ["Improve with Claude", "Dopracuj z Claude", "Ask for a separate suggestion. Review it before applying. Nothing is sent to the recipient.", "Poproś o osobną propozycję i sprawdź ją przed użyciem. Nic nie trafi do odbiorcy."], ["Time for you", "Czas dla Ciebie", "The suggested session adapts to your availability, energy and recent work.", "Długość sesji zależy od wolnego czasu, energii i ostatnich sesji."]]],["2026-12-14", ["Speak a plan", "Podyktuj plan"], [["Quick plan", "Szybki plan", "In Now or Notes, say “next task” between actions. Review times before adding. Drafts are never sent.", "W Teraz lub Notatkach powiedz „następne zadanie” między czynnościami. Sprawdź godziny. Szkice nie są wysyłane."], ["My progress", "Moje postępy", "Compare two full weeks of tasks and sessions in Now.", "Porównaj dwa okresy po 7 pełnych dni w widoku Teraz."], ["Test yourself", "Sprawdź się", "Use a study note to practise recall on this device.", "Powtarzaj materiał z notatki na tym urządzeniu."]]],['2026-12-14',['Plan the next two hours','Zaplanuj kolejne 2 godziny'],[
  ['Find a gap','Znajdź czas','Choose I have… in Now to fit up to three tasks around your calendar. Review before adding.','W widoku Teraz wybierz Ile czasu?, żeby dopasować do kalendarza do trzech zadań. Sprawdź plan przed dodaniem.'],
  ['Get a head start','Łatwiejszy początek','A session can prepare steps and email drafts on this device. You send each message yourself.','Sesja może przygotować kroki i szkice e-maili na tym urządzeniu. Każdą wiadomość wysyłasz sam.'],
  ['Continue on your phone','Kontynuuj na telefonie','Save steps to a task to share the checklist with devices on the same synced board. Notes stay local.','Zapisz kroki w zadaniu, żeby wrócić do nich na innym urządzeniu z tą samą synchronizowaną tablicą. Notatki zostają tutaj.']
@@ -8678,7 +9112,7 @@ if(FO&&FO.date===iso(T()))fshow();else{
   sub('requests',db.collection('requests'),a=>reqs=a);sub('ideas',db.collection('ideas'),a=>ideas=a);
   sub('chat',db.collection('chat'),a=>{threads=a.map(x=>({id:x.id,title:x.title,at:x.at||'',upd:x.upd||x.at||'',turns:normTurns(x.turns)})).sort((x,y)=>String(y.upd).localeCompare(String(x.upd)));
     if(CT&&!threads.some(x=>x.id===CT))setCT(null);if(!CT&&!NEWCHAT&&threads[0])setCT(threads[0].id);chat=CT?(threads.find(x=>x.id===CT)||{turns:[]}).turns:chat;
-    if(ask.open){if(!$('tList').hidden)renderThreads();else if(shown!==tk(chat[chat.length-1])&&!$('askGo').disabled)chatLog()}if(CLOUD)setTimeout(relay,400)});
+    if(owner82){bind82();if(ticket82)read82()}if(ask.open){if(!$('tList').hidden)renderThreads();else if(shown!==tk(chat[chat.length-1])&&!$('askGo').disabled)chatLog()}if(CLOUD)setTimeout(relay,400)});
   sub('trash',db.collection('trash'),a=>trash=a);sub('notes',db.collection('notes'),a=>{notes=a.filter(n=>typeof n.t==='string');if(SAM)aiQueue()});
   sub('goals',db.collection('goals'),a=>goals=a);sub('health',db.collection('health'),a=>hl=a);sub('mail',db.collection('mail'),a=>mails=a.filter(m=>m&&typeof m.subj==='string'));sub('events',db.collection('events'),a=>{fullCalendar72=a.filter(e=>okd(e.d)&&typeof e.t==='string');syncVisible72()});sub('habits',db.collection('habits'),a=>{habits=a.filter(h=>typeof h.name==='string');migrate()});
   sub('usage',db.collection('meta'),a=>{const br=a.find(x=>x.id==='bridge');BRIDGE=br&&/^trig_\w+$/.test(br.trigger||'')?br.trigger:'';const u=a.find(x=>x.id==='usage');const{id:_,...r}=u||{};USE=r});

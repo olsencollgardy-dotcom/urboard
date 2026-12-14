@@ -1,4 +1,12 @@
-# UrBoard v81
+# UrBoard v82
+
+## v82 · Your assistant
+
+Tap the companion to ask a question or dictate one. Review the text and press Ask to submit it. On Windows, use Windows + H if the microphone button cannot start speech recognition. The assistant can also help you choose a priority, break it into steps, or make a time-boxed plan. Drafts are prepared on the device when a task is available. You can save the result to Notes.
+
+On a synced board with a configured cloud routine, sending a question or choosing Send to Claude uses the owner's existing allowance. Replies appear in the bubble. Follow-ups include short context from the same conversation. New chat starts over. Retrying targets the existing pending message. Incoming text never runs commands. The app does not send emails. Keep the app open until your message is accepted. Your PC can be off when asking from the Android app.
+
+Run tests/quick82.py with Python, Playwright and Chromium and tests/test_engine82.js with Node. The Android speech and relay checks use mocks.
 
 ## v81 · Your next step
 
