@@ -1,6 +1,13 @@
-# UrBoard v77
+# UrBoard v78
 
 Start from the latest main commit. Read CLAUDE.md for project conventions. Use synthetic data for tests. The source checkout contains no live board or chat history.
+
+## Autopilot
+
+- Now → Autopilot previews up to three tasks in the next three hours, respecting fixed blocks and calendar events. Choose a group. The optional switch runs once per day on this device when the app is open. If nothing fits it can try again while open. Leave it off on the second device. Review your last plan under Autopilot. Undo is unavailable after relevant edits.
+- Turn notes into work separates tasks, decisions and open questions using local rules. Try one action per line, starting with TODO or an unchecked box. Preview the summary, then save. Up to eight new actions can be added. Times are approximate. Verify dates in text. This saves to the board. Task drafts stay on this device.
+- On a signed-in Android app, Work here → Improve with Claude → Check cloud connection checks the board-wake setup. It does not start a job. Ask Claude in the cloud explicitly shares the request in your synced chat and uses the existing cloud routine, which may process other waiting chat and calendar requests too. The request starts after sync confirms it. Keep the app open until accepted. After acceptance the PC and app can be off. Look for answers on Now or in the task on this phone. Acceptance is not a guarantee of a reply. Unavailable service, usage limits and late answers have separate states. Check the synced chat before retrying. You can also paste a reply for review. Newer edits are protected.
+- Local tests use fictional tasks, mocked sync and no real triggers. Run node tests/test_automation78.js, python tests/quick78.py and python tests/phone78.py from repository root with Playwright and Chromium.
 
 ## Work inside a task
 
