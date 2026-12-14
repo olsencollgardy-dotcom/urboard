@@ -2229,7 +2229,7 @@ with sync_playwright() as p:
     check('v51 toast: a long message uses the screen width and shows two lines, nothing peeking out', tb['width'] > 330 and 30 < sp['height'] < 46 and stx.evaluate("(()=>{const s=document.querySelector('#toast span');return s.scrollHeight>s.clientHeight})()"), f"{tb} {sp}")
     stx.evaluate("setS({lang: 'pl'})"); stx.wait_for_timeout(200)
     check('v51 header status follows a language switch at once', stx.inner_text('#st') == 'tylko ta przeglądarka', stx.inner_text('#st'))
-    stx.locator('#welc button').nth(1).click(); stx.wait_for_timeout(700)
+    stx.locator('#welc [data-welc="sample"]').click(); stx.wait_for_timeout(700)
     check('v51 the Lock-in button stays on one line on a phone', stx.locator('#nowv [data-lock]').count() == 1 and stx.locator('#nowv [data-lock]').bounding_box()['height'] < 50)
     stx.evaluate("setS({lang: 'en'})")
     # reminders on, but Android notifications for UrBoard off: say so and ask, instead of failing quietly
@@ -2263,7 +2263,7 @@ with sync_playwright() as p:
       if (hold) return getComputedStyle(document.documentElement).getPropertyValue('--ubx') || document.documentElement.style.getPropertyValue('--ubx'); fire('touchend', x1, y1); return '' }'''
     cur = lambda pg: pg.evaluate("(document.querySelector('#tabsBot [aria-current=page]') || {}).dataset.view")
     sw = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); sw.bring_to_front(); sw.wait_for_timeout(500)
-    sw.locator('#welc button').nth(1).click(); sw.wait_for_timeout(600)
+    sw.locator('#welc [data-welc="sample"]').click(); sw.wait_for_timeout(600)
     sw.evaluate(SWJ, [300, 600, 90, 610, '', 0]); sw.wait_for_timeout(400)
     check('v52 swipe: right → left on the page goes to the next tab', cur(sw) == 'cal', cur(sw))
     sw.evaluate(SWJ, [90, 600, 300, 600, '', 0]); sw.wait_for_timeout(400)
@@ -2303,7 +2303,7 @@ with sync_playwright() as p:
     TEND = '''(a) => { const el = document.elementFromPoint(a[0], a[1]) || document.body, t = new Touch({identifier: 9, target: el, clientX: a[0], clientY: a[1]}); el.dispatchEvent(new TouchEvent('touchend', {bubbles: true, touches: [], changedTouches: [t]})) }'''
     GEO = "() => { const r = id => document.getElementById(id).getBoundingClientRect(); return {cal: r('v-cal').left, calTop: r('v-cal').top, today: r('v-today').left, hid: document.getElementById('v-cal').hidden, pgn: [...document.querySelectorAll('.view.pgn')].map(e => e.id), op: +getComputedStyle(document.getElementById('h')).opacity, h: document.getElementById('h').textContent} }"
     sv = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); sv.bring_to_front(); sv.wait_for_timeout(500)
-    sv.locator('#welc button').nth(1).click(); sv.wait_for_timeout(2600)
+    sv.locator('#welc [data-welc="sample"]').click(); sv.wait_for_timeout(2600)
     h0 = sv.evaluate("document.getElementById('h').textContent")
     sv.evaluate(SWP, [[[320, 600], [300, 600], [250, 601], [200, 602], [150, 602]], False]); g = sv.evaluate(GEO)
     check('v57 swipe: the page follows the finger and the next tab comes in beside it', not g['hid'] and g['pgn'] == ['v-cal'] and abs(g['today'] + 156) < 3 and abs(g['cal'] - 234) < 3, str(g))

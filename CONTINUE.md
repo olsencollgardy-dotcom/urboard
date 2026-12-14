@@ -1,6 +1,14 @@
-# UrBoard v75
+# UrBoard v76
 
 Start from the latest main commit. Read CLAUDE.md for project conventions. Use synthetic data for tests. The source checkout contains no live board or chat history.
+
+## Quick plan and progress
+
+- In Now choose Quick plan, or use Make tasks in Notes. Separate actions with a new line, a semicolon, “next task” or “następne zadanie”. Review up to eight actions before adding them. Edit the text to adjust durations and relative dates. Today's time suggestions use the next two hours. Tasks for later stay in the queue.
+- Automation can prepare new checklists and unsent drafts on this device. Enable ongoing preparation under Quick plan → Automation. It runs while the app is open. The app does not send mail.
+- My progress compares two consecutive periods of seven complete days, ending yesterday. A separate count includes today. Totals reflect current saved history and change if you reopen or remove an item. Practice and shopping items are excluded. Completing part of a task adds a block, while the task itself stays open.
+- In Notes try a term and its definition on one line, then choose Test yourself. Missed answers return tomorrow. Successful reviews move out to two, four and seven days. The intervals are a simple default. Review history stays on this device.
+- Voice availability depends on the platform and permissions. If needed, use keyboard dictation. Test a real microphone in addition to the synthetic callbacks in tests/quick76.py.
 
 ## Try it
 
@@ -13,4 +21,4 @@ Start from the latest main commit. Read CLAUDE.md for project conventions. Use s
 
 Edit board.html. Run python build.py before packaging. The updater requires a SHA-256 digest for the exact UTF-8 bytes of site/urboard.html. Keep LF line endings. A digest covers integrity only. The compatible APK still uses the existing test signing key and needs a migration before production distribution.
 
-Use Python, Node and Playwright Chromium with synthetic data. Run tests/test_schedule75.py, tests/test_update75.py, tests/quick75.py, tests/test_widgets.py and tests/test_board.py. Test native updates and multi-device conflicts on physical devices before calling them fully verified. Request approval before a new public release.
+Use Python, Node and Playwright Chromium with synthetic data. Run tests/test_schedule75.py, tests/test_update75.py, tests/quick75.py, tests/quick76.py, tests/test_widgets.py and tests/test_board.py. Test native updates and multi-device conflicts on physical devices before calling them fully verified. Request approval before a new public release.
