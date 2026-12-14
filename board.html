@@ -1065,6 +1065,11 @@ main{position:relative;overflow-x:clip}.view.pgn{position:absolute;left:0;right:
 #clipDock71.left71{right:auto;left:env(safe-area-inset-left,0px);border:1px solid var(--sep);border-left:none;border-radius:0 18px 18px 0}
 #clipDock71 button{display:grid;place-items:center;color:var(--accent);height:44px;width:36px;background:none;padding:0;touch-action:manipulation}#clipDock71 button+button{color:var(--dim);border-top:1px solid var(--sep)}#clipDock71 svg{width:17px;height:17px}html.clean #clipDock71{display:none!important}
 /* Corner clip: a video or GIF Frank picks; drag it, throw it, lock it, resize it. Clean = no frame */
+/* Keep video playback live while the pointer moves. Restore glass and scenery on release. */
+body.clipMoving::before,body.clipMoving::after,body.clipMoving .ubSkyG *,body.clipMoving .ubLandscape *{animation-play-state:paused!important}
+[data-look=glass] body.clipMoving :is(.card,.rw){-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--card) 82%,transparent)}
+body.clipMoving :is(.tabbar,.np){-webkit-backdrop-filter:none;backdrop-filter:none}
+body.clipMoving #clip :is(.cc,.park71){opacity:0;pointer-events:none;transition:none}
 .clip{container-type:size;position:fixed;left:0;top:0;z-index:6;width:108px;height:108px;border-radius:16px;overflow:hidden;background:#000;line-height:0;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;will-change:transform}
 .clip video,.clip img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .clip.fr{box-shadow:0 0 0 3px var(--card),0 0 0 4.5px var(--sep),0 10px 28px rgba(0,0,0,.25)}.clip.lift{cursor:grabbing;transition:none}.clip.locked{cursor:default}
@@ -7502,7 +7507,7 @@ function clipPark71(mode='tab'){
  const el=$('clip'),v=el.querySelector('video');
  cancelAnimationFrame(CL.raf);cancelAnimationFrame(CL.pf);clearTimeout(CL.ht);
  CL.raf=CL.pf=CL.vx=CL.vy=CL.rot=0;CL.mode='';CL.ptrs.clear();CL.cor='';
- el.classList.remove('show','lift');clipClamp();clipDraw();
+ document.body.classList.remove('clipMoving');el.classList.remove('show','lift');clipClamp();clipDraw();
  CV.park=mode;clipSave();el.hidden=!!mode;clipDock71();
  if(mode){
    if(v)v.pause();
@@ -7513,7 +7518,7 @@ function clipPark71(mode='tab'){
 }
 $('clipDock71').innerHTML=`<button type="button" data-unpark71>${ic('play')}</button><button type="button" data-away71>${ic('x')}</button>`;
 $('clipDock71').onclick=e=>{const b=e.target.closest('button');if(b)clipPark71(b.hasAttribute('data-away71')?'off':'')};
-function showClip(b){const old=$('clip').querySelector('video');if(old)old.pause();if(!b&&CV.park){CV.park='';clipSave()}CLB=b;clipDock71();CLOLD=false;const el=$('clip');if(CLIP)URL.revokeObjectURL(CLIP);CLIP=b?URL.createObjectURL(b):'';cancelAnimationFrame(CL.raf);el.classList.remove('paused','show');if(!b){el.hidden=true;el.innerHTML='';return}
+function showClip(b){if(CL.ptrs.size){CL.ptrs.clear();CL.mode='';$('clip').classList.remove('lift');document.body.classList.remove('clipMoving')}const old=$('clip').querySelector('video');if(old)old.pause();if(!b&&CV.park){CV.park='';clipSave()}CLB=b;clipDock71();CLOLD=false;const el=$('clip');if(CLIP)URL.revokeObjectURL(CLIP);CLIP=b?URL.createObjectURL(b):'';cancelAnimationFrame(CL.raf);el.classList.remove('paused','show');if(!b){el.hidden=true;el.innerHTML='';return}
   const vid=!/^image\//.test(b.type||'');el.innerHTML=(vid?`<video src="${CLIP}" muted playsinline poster="${NOPOST}"></video>`:`<img src="${CLIP}" alt="">`)+`<button type="button" data-cc="park" class="park71" aria-label="${esc(t('Minimize clip'))}"></button><div class="cc"><button type="button" data-cc="lock" aria-label="${esc(t('Lock or unlock the clip'))}"></button>${vid?`<button type="button" data-cc="snd" aria-label="${esc(t('Sound on or off'))}"></button><button type="button" data-cc="play" aria-label="${esc(t('Pause or play'))}">${ic('pause')}</button><input type="range" class="cvol" data-cc="vol" min="0" max="100" step="5" value="${Math.round((CV.vol??.8)*100)}" aria-label="${esc(t('Loudness'))}">`:''}<span class="grip" aria-hidden="true"></span></div>`;
   el.hidden=!!CV.park;CL.w=clipW(CV.w||clipSizes()[CV.size]||clipSizes().s);if(CV.x!=null&&CV.y!=null){CL.x=+CV.x;CL.y=+CV.y}else[CL.x,CL.y]=clipCorner(CV.pos||'br');clipClamp();clipDraw();clipCls();clipDock71();
   if(vid){const v=el.firstChild,fail=()=>{el.classList.add('paused');el.querySelector('[data-cc=play]').innerHTML=ic('play')};v.muted=!CV.snd;v.volume=CV.vol??.8;
@@ -7527,15 +7532,17 @@ function showClip(b){const old=$('clip').querySelector('video');if(old)old.pause
     CL.raf=0;CL.vx=CL.vy=0;CL.mode=e.target.closest('.grip')&&!CV.lock?'size':'drag';CL.sx=e.clientX;CL.sy=e.clientY;CL.ox=CL.x;CL.oy=CL.y;CL.sw=CL.w;CL.hist=[[e.timeStamp,e.clientX,e.clientY]];CL.moved=false;if(CL.mode==='drag'){ce.classList.add('lift');clipDraw()}});
   ce.addEventListener('pointermove',e=>{const p=CL.ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;const dx=e.clientX-CL.sx,dy=e.clientY-CL.sy;
     if(CL.mode==='pinch'){const[a,b]=[...CL.ptrs.values()];CL.w=clipW(CL.sw*Math.hypot(a.x-b.x,a.y-b.y)/CL.sd);CL.x=CL.cx-CL.w/2;CL.y=CL.cy-CL.w/2;return clipQ()}
-    if(Math.hypot(dx,dy)>6)CL.moved=true;if(CL.mode==='size'){CL.w=clipW(CL.sw+Math.max(dx,dy));return clipQ()}
+    if(!CL.moved&&Math.hypot(dx,dy)>6){CL.moved=true;if(CL.mode==='drag')document.body.classList.add('clipMoving')}if(CL.mode==='size'){CL.w=clipW(CL.sw+Math.max(dx,dy));return clipQ()}
     if(CL.mode==='drag'){CL.x=CL.ox+dx;CL.y=CL.oy+dy;CL.hist.push([e.timeStamp,e.clientX,e.clientY]);if(CL.hist.length>6)CL.hist.shift();clipDraw()}});
-  const up=e=>{if(!CL.ptrs.delete(e.pointerId)||CL.ptrs.size)return;cancelAnimationFrame(CL.pf);CL.pf=0;ce.classList.remove('lift');const m=CL.mode;if(m==='drag'&&CL.moved&&e.type==='pointerup'){CL.x=CL.ox+e.clientX-CL.sx;CL.y=CL.oy+e.clientY-CL.sy;clipDraw()}CL.mode='';if(m!=='drag'){CL.vx=CL.vy=CL.rot=0;clipDraw()}
+  const up=e=>{if(!CL.ptrs.delete(e.pointerId)||CL.ptrs.size)return;cancelAnimationFrame(CL.pf);CL.pf=0;document.body.classList.remove('clipMoving');ce.classList.remove('lift');const m=CL.mode;if(m==='drag'&&CL.moved&&e.type==='pointerup'){CL.x=CL.ox+e.clientX-CL.sx;CL.y=CL.oy+e.clientY-CL.sy;clipDraw()}CL.mode='';if(m!=='drag'){CL.vx=CL.vy=CL.rot=0;clipDraw()}
     if(m==='pinch'||m==='size'){clipClamp();clipDraw();if(CV.lock){CV.lx=CL.x;CV.ly=CL.y}return clipSave()}
     if(!CL.moved){CL.vx=CL.rot=0;clipDraw();ce.classList.add('show');clearTimeout(CL.ht);CL.ht=setTimeout(()=>ce.classList.remove('show'),3000);return}
     // speed from the last ~100 ms of the drag; a finger that stopped before letting go doesn't throw
     const h=CL.hist,a=h[0],z=h[h.length-1],dt=Math.max(16,z[0]-a[0]),still=e.timeStamp-z[0]>80,cap=v=>Math.max(-4000,Math.min(4000,v));
     CL.vx=still?0:cap((z[1]-a[1])/dt*1000);CL.vy=still?0:cap((z[2]-a[2])/dt*1000);if(CV.lock){CL.tx=CV.lx;CL.ty=CV.ly;clipRun('spring')}else clipRun('throw')};
   ce.addEventListener('pointerup',up);ce.addEventListener('pointercancel',up);
+  ce.addEventListener('lostpointercapture',e=>{if(e.target===ce&&CL.ptrs.has(e.pointerId))up(e)});
+  addEventListener('blur',()=>{if(CL.ptrs.size)for(const id of CL.ptrs.keys())up({pointerId:id,type:'blur',timeStamp:Infinity})});
   ce.addEventListener('click',e=>{const b=e.target.closest('[data-cc]');if(!b)return;e.stopPropagation();if(b.dataset.cc==='park')clipPark71();else if(b.dataset.cc==='lock')clipLock(!CV.lock);else if(b.dataset.cc==='snd')clipSnd(!CV.snd);else if(b.dataset.cc==='play')clipPlay()});
   ce.addEventListener('input',e=>{if(e.target.dataset.cc!=='vol')return;CV={...CV,vol:+e.target.value/100};const v=ce.querySelector('video');if(v)v.volume=CV.vol;clipSave()});
   ce.addEventListener('wheel',e=>{if(CV.lock)return;e.preventDefault();const c=[CL.x+CL.w/2,CL.y+CL.w/2];CL.w=clipW(CL.w*(1-e.deltaY*.0015));CL.x=c[0]-CL.w/2;CL.y=c[1]-CL.w/2;clipClamp();clipDraw();clipSave()},{passive:false});
