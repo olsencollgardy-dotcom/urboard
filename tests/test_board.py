@@ -16,7 +16,8 @@ def _tabbed(fn):
 for _n in ('click', 'fill', 'press', 'select_option', 'set_input_files', 'get_attribute', 'is_disabled'):
     setattr(Page, _n, _tabbed(getattr(Page, _n)))
 
-PAGE = 'file://' + _B
+from pathlib import Path
+PAGE = Path(_B).as_uri()
 S3 = json.load(open(_T + '/seed3.json')); S4 = json.load(open(_T + '/seed4.json'))
 items = json.load(open(_T + '/seed.json')) + S3['items']
 for it in items: it['k'] = S4['k'][it['id']]
@@ -66,7 +67,7 @@ import re, subprocess
 SRC = open(_B, encoding='utf-8').read()
 JS = '\n'.join(re.findall(r'<script>(.*?)</script>', SRC, re.S))
 PLSRC = re.search(r'const PL=(\{.*?\});\nconst esc', JS, re.S).group(1)
-PLK = set(json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(Object.keys(' + PLSRC + ')))'], capture_output=True, text=True).stdout))
+PLK = set(json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(Object.keys(' + PLSRC + ')))', capture_output=True, text=True).stdout))
 def first_arg(s, i):
     d, j, q = 0, i + 1, None
     while j < len(s):
@@ -97,10 +98,10 @@ def check(name, cond, extra=''):
     if not cond: fails.append(name)
 
 LKSRC = re.search(r'const LOOKS=(\[.*?\]),LGRP=', JS, re.S).group(1)
-LKROWS = json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(' + LKSRC + '))'], capture_output=True, text=True).stdout)
+LKROWS = json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(' + LKSRC + '))', capture_output=True, text=True).stdout)
 for row in LKROWS: KEYS |= {row[1], row[2]}
 KEYS |= set(re.findall(r"\['[a-z]','([^']+)'\]", re.search(r'LGRP=(\[.*?\]);', JS).group(1)))
-KEYS |= {r[0] for r in json.loads(subprocess.run(['node', '-e', 'process.stdout.write(JSON.stringify(' + re.search(r'const THEMES=(\[.*?\]);', JS).group(1) + '))'], capture_output=True, text=True).stdout)}
+KEYS |= {r[0] for r in json.loads(subprocess.run(['node', '-'], input='process.stdout.write(JSON.stringify(' + re.search(r'const THEMES=(\[.*?\]);', JS).group(1) + '))', capture_output=True, text=True).stdout)}
 miss = sorted(k for k in KEYS if k and k not in PLK)
 check(f'every UI string has Polish ({len(KEYS)} strings)', len(KEYS) > 250 and not miss, ' | '.join(miss))
 
@@ -524,6 +525,11 @@ with sync_playwright() as p:
     check('corner clip: same place and size after reload (kept on this device)', sk.is_visible('#clip img') and R() == saved, f'{saved} {R()}')
     sk.set_input_files('#clipF', f'{A}/loop.webm'); sk.wait_for_timeout(900)
     check('corner clip: video plays muted', sk.evaluate("(() => { const v = document.querySelector('#clip video'); return !!v && v.muted && !v.paused })()"))
+    check('corner clip: minimize visible before tap', sk.is_visible('#clip .park71'))
+    tap()
+    sk.click('#clip .park71')
+    check('corner clip: minimize with controls open', sk.is_hidden('#clip') and sk.is_visible('#clipDock71'))
+    sk.click('[data-unpark71]')
     tap(); sk.click('#clip [data-cc="play"]'); sk.wait_for_timeout(150)
     check('corner clip: pause button', sk.evaluate("document.querySelector('#clip video').paused") and 'paused' in sk.get_attribute('#clip', 'class').split())
     sk.click('#viewB'); sk.wait_for_timeout(100); sk.click('#setD #clipOff'); sk.wait_for_timeout(200)
@@ -1520,7 +1526,16 @@ with sync_playwright() as p:
     v2.click('#setD [data-clean="1"]'); v2.wait_for_timeout(300)
     g = v2.inner_text('#setD [data-pane="gen"]')
     check('v32 clean mode: the assistant leaves General; Motion stays, in Look (v60)', v2.locator('#setD [data-pane="gen"] [data-set="motion"]').count() == 0 and v2.locator('#setD [data-pane="look"] [data-set="motion"]').count() == 3 and v2.locator('#setD [data-set="astWho"]').count() == 0 and 'Detail' in g)
-    check('v32 clean mode: Look keeps only light/dark and says why', v2.locator('#setD [data-theme]').count() == 0 and v2.locator('#setD [data-skin]').count() == 0 and v2.locator('#setD [data-set="mode"]').count() == 3 and 'paused in Clean mode' in v2.evaluate("document.querySelector('#setD [data-pane=\"look\"]').textContent"))
+    look_pane = '#setD [data-pane="look"] '
+    check('Clean mode: Look offers presets and both switch positions',
+          v2.locator(look_pane + '[data-theme]').count() == 6 and v2.locator(look_pane + '[data-clean]').count() == 2)
+    v2.click(look_pane + '[data-theme="1"]')
+    check('Clean mode: Candy Pop Black keeps distractions hidden',
+          v2.evaluate("document.documentElement.matches('.clean[data-look=pop]')") and v2.is_hidden('#popdots'))
+    v2.click(look_pane + '[data-clean=""]')
+    check('Clean mode off restores the regular skin', v2.evaluate("window.__cols.meta.get('settings').skin") == 'classic')
+    v2.click(look_pane + '[data-clean="1"]')
+    check('Clean mode remembers its theme', v2.get_attribute(look_pane + '[data-theme="1"]', 'aria-pressed') == 'true')
     check('v32 clean mode: no background or corner-clip options, no music', v2.locator('#setD #ubgPick').count() == 0 and v2.locator('#setD #clipPick').count() == 0 and v2.locator('#setD #musOn').count() == 0 and 'hidden in Clean mode' in v2.evaluate("document.querySelector('#setD [data-pane=\"media\"]').textContent"))
     v2.click('#setD [data-clean=""]'); v2.wait_for_timeout(300)
     check('v32 clean mode off: they’re all back', v2.locator('#setD [data-set="motion"]').count() == 3 and v2.locator('#setD [data-theme]').count() > 0 and v2.locator('#setD #clipPick').count() == 1)
