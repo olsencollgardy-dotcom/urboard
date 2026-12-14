@@ -1,5 +1,15 @@
 # UrBoard v78
 
+## v80 · One thing at a time
+
+In Now choose One thing to hide later sections. Full day restores them. Inside a draft, opt into a timed reminder on return. A break pauses that timer. The optional local diary can suggest a small start after repeated sessions without an edit or finish. Time away never identifies which other app was used.
+
+In Autopilot choose an area and Prepare drafts from tasks. Run once or turn on automatic preparation on this device while UrBoard is open. Tasks with enough material can yield shopping checklists, draft emails, study cards, extracts from writing notes or a brief from lines marked Source or Źródło. Existing drafts and older mail drafts are skipped. Remove untouched output in the same panel. Nothing is sent and no tasks are marked done.
+
+Improve with Claude supports a local review copy of a matching synced reply. Cloud replies require a working routine and board connection. The Android share sheet also lets you choose an app to receive a draft and paste a reply for review. Review before sharing. Neither workflow requires a PC. No API key is bundled.
+
+Run tests/quick80.py with Python, Playwright and Chromium and tests/test_engine80.js with Node. Device testing is still needed for the native share sheet.
+
 ## v79 · Return to the next step
 
 Work here and the task email editor share a version-checked local draft. If older versions disagree, compare them before continuing. Opening Gmail still requires review. Autopilot protects a useful priority slice. Review missed appointments individually. Quick plan recognizes more conversational English and Polish commands.
