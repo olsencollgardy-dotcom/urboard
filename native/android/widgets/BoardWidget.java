@@ -129,6 +129,8 @@ public abstract class BoardWidget extends AppWidgetProvider {
             if (focus == null) {
                 row(c, board, c.getString(R.string.widget_empty), ink, open);
             } else if (focus.has("start")) {
+                if (capacity > 1 && !data.optString("resume79").isEmpty())
+                    row(c, board, data.optString("resume79"), accent, tap(c, "resume79", focus.optString("start"), day));
                 row(c, board, "▶ " + c.getString(R.string.widget_start) + " · " + focus.optString("name"),
                     ink, tap(c, "start", focus.optString("start"), day));
             } else {
@@ -145,8 +147,15 @@ public abstract class BoardWidget extends AppWidgetProvider {
                 board.setChronometer(R.id.widget_timer, SystemClock.elapsedRealtime() + offset, format, running);
             }
         } else if (this instanceof Habits) {
+            String shortcut = data.optString("return79");
+            if (!shortcut.isEmpty()) {
+                row(c, board, shortcut, accent, tap(c, "return79", "", day));
+                capacity--;
+            }
             JSONArray habits = data.optJSONArray("habits");
-            if (habits == null || habits.length() == 0) row(c, board, c.getString(R.string.widget_open), ink, open);
+            if (habits == null || habits.length() == 0) {
+                if (shortcut.isEmpty()) row(c, board, c.getString(R.string.widget_open), ink, open);
+            }
             else for (int i = 0; i < Math.min(capacity, habits.length()); i++) {
                 JSONObject habit = habits.optJSONObject(i);
                 if (habit == null) continue;

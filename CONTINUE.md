@@ -1,5 +1,13 @@
 # UrBoard v78
 
+## v79 · Return to the next step
+
+Work here and the task email editor share a version-checked local draft. If older versions disagree, compare them before continuing. Opening Gmail still requires review. Autopilot protects a useful priority slice. Review missed appointments individually. Quick plan recognizes more conversational English and Polish commands.
+
+In Habits choose a routine and add the return shortcut. In Now tap I got distracted. The Android Habits widget also offers it. Choose a break or continue the current task. My progress offers an optional four-week diary. Its first and second fortnights measure use of this release on this device. Completing a timer alone earns no recovery. Clear the diary to remove its records and preferences.
+
+Run tests/quick79.py with Python, Playwright and Chromium. Run tests/test_engine79.js with Node. The Android smoke test in tests/test_widgets.py uses a simulated native bridge.
+
 Start from the latest main commit. Read CLAUDE.md for project conventions. Use synthetic data for tests. The source checkout contains no live board or chat history.
 
 ## Autopilot

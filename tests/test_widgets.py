@@ -77,6 +77,21 @@ def test_widgets():
         assert page.evaluate("minutes()") == 30
         tap("calendar", model["events"][0]["date"])
         page.wait_for_function("!document.getElementById('v-cal').hidden")
+        page.evaluate("""() => {
+            put('habits','distract',{name:'Scrolling',swap:'Walk',min:20,lvl:3});
+            ubWrite(bucket78('habit79'),'distract');
+        }""")
+        page.wait_for_function('model.return79')
+        tap('return79')
+        page.wait_for_selector('#resume79')
+        page.click('#resume79')
+        page.fill('#out77','My first real edit')
+        page.click('#close76')
+        page.wait_for_function('model.resume79',timeout=6500)
+        tap('resume79','work')
+        page.wait_for_selector('#out77')
+        assert page.input_value('#out77')=='My first real edit'
+        page.click('#close76')
         tap("start", "work")
         page.wait_for_function("model.focus.end> Date.now()")
         page.click("#fPause")
