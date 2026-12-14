@@ -1067,7 +1067,7 @@ main{position:relative;overflow-x:clip}.view.pgn{position:absolute;left:0;right:
 /* Corner clip: a video or GIF Frank picks; drag it, throw it, lock it, resize it. Clean = no frame */
 .clip{container-type:size;position:fixed;left:0;top:0;z-index:6;width:108px;height:108px;border-radius:16px;overflow:hidden;background:#000;line-height:0;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;will-change:transform}
 .clip video,.clip img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.clip.fr{box-shadow:0 0 0 3px var(--card),0 0 0 4.5px var(--sep),0 10px 28px rgba(0,0,0,.25)}.clip.lift{cursor:grabbing;box-shadow:0 18px 40px rgba(0,0,0,.35)}.clip.locked{cursor:default}
+.clip.fr{box-shadow:0 0 0 3px var(--card),0 0 0 4.5px var(--sep),0 10px 28px rgba(0,0,0,.25)}.clip.lift{cursor:grabbing;transition:none}.clip.locked{cursor:default}
 .clip.paused::after{content:"❚❚";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:700 16px/1 var(--font);background:rgba(0,0,0,.35);pointer-events:none}
 .clip .park71{opacity:0;pointer-events:none;transition:opacity .2s}.clip .cc{position:absolute;inset:0;display:flex;align-items:flex-start;gap:2%;padding:4% min(38px,36%) 0 3%;opacity:0;pointer-events:none;transition:opacity .2s}.clip.show :is(.cc,.park71){opacity:1;pointer-events:auto}@media(hover:hover){.clip:hover :is(.cc,.park71){opacity:1;pointer-events:auto}}
 .clip .cc button{flex:0 1 36px;min-width:0;min-height:0;aspect-ratio:1;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);color:#fff;z-index:1}.clip .cc svg{width:min(15px,80%);height:auto;aspect-ratio:1}
@@ -1899,7 +1899,7 @@ const look=i=>{const k=kindOf(i),a=areaOf(i),s=subOf(i),si=s?AREAS[a].subs[s][2]
 const rcol=r=>COLS.includes(r.col)?r.col:areaOf(r)?AREAS[areaOf(r)].col:'blue',ricon=r=>get(IC,r.icon)?r.icon:'dot',seen=i=>!okd(i.snz)||i.snz<=iso(T());
 let mails=[],items=[],rh=[],plans={},skins={},reqs=[],S={},db=null,got={},F='',view='today',hist=[],q=Promise.resolve(),sel=-1,ms=[],tt,tAct=null,drag=null,exp=null,EXT=0,showHid=false,SAM=null,AREA='',SUBF='',DESK=null,CLOUD=false,ideas=[],trash=[],IF='',MCP=null,BRIDGE='',FULLOK=false,MODE='app',goals=[],habits=[],events=[],GEXP=null,GOPEN={},HEXP=null,NOPEN={},DL=null,TMODE=(()=>{try{return localStorage.getItem('frank-board.tmode')||'now'}catch(e){return'now'}})();
 // ---- problems on Frank's devices: uncaught errors (last 25, repeats counted) go to meta/log-<device>, synced, so Claude can read what broke on the phone
-const BV=1797284785/*build*/,APPK=()=>{try{if(CAPN())return'android'}catch(_){}return CLOUD?'claude':DESK?'windows':'web'};
+const BV=1797285259/*build*/,APPK=()=>{try{if(CAPN())return'android'}catch(_){}return CLOUD?'claude':DESK?'windows':'web'};
 let ELOG=[],ELT=0;try{ELOG=JSON.parse(localStorage.getItem('urboard.elog')||'[]');if(!Array.isArray(ELOG))ELOG=[]}catch(_){ELOG=[]}
 function logErr(where,e){try{const r=e&&e.reason,er=e&&e.error||r||e,msg=String(e&&e.error&&e.error.message||e&&e.message||r&&(r.message||r.code)||r||e||'').replace(/^Uncaught (Error: )?/,'').slice(0,300),stack=String(er&&er.stack||'').split('\n').slice(1,3).map(x=>x.trim()).join(' | ').slice(0,240);if(!msg||/^Script error\.?$/.test(msg)||/ResizeObserver loop/.test(msg))return;
   const line=+(e&&e.lineno)||0,col=+(e&&e.colno)||0,k=where+'|'+msg+'|'+line,at=new Date().toISOString(),x=ELOG.find(y=>y.k===k);
@@ -7464,7 +7464,7 @@ const CNX={tl:'tr',tr:'br',br:'bl',bl:'tl'},CAD={tl:-45,tr:45,br:135,bl:225};let
 const clipCorner=p=>{const b=clipBox();return[p[1]==='l'?b.x0:b.x1,p[0]==='t'?b.y0:b.y1]};
 function clipClamp(){const b=clipBox();CL.x=Math.min(Math.max(CL.x,b.x0),b.x1);CL.y=Math.min(Math.max(CL.y,b.y0),b.y1)}
 function clipDraw(){const el=$('clip'),tg=CL.raf&&!CL.mode?Math.max(-12,Math.min(12,CL.vx/90)):0;CL.rot=CL.mode?0:CL.rot+(tg-CL.rot)*.2;if(Math.abs(CL.rot)<.05)CL.rot=0;if(el._w!==CL.w){el._w=CL.w;el.style.width=el.style.height=CL.w+'px'}const t=`translate3d(${CL.x}px,${CL.y}px,0)`+(CL.rot?` rotate(${CL.rot.toFixed(2)}deg)`:'');if(el._t!==t){el._t=t;el.style.transform=t}}
-// one style write per frame while grabbed (pointermove fires just before rAF, so no added latency)
+// Batch layout changes for resizing only. A drag updates the transform immediately.
 const clipQ=()=>{if(!CL.pf)CL.pf=requestAnimationFrame(()=>{CL.pf=0;clipDraw()})};
 function clipSave(){CV={...CV,x:Math.round(CL.x),y:Math.round(CL.y),w:CL.w};try{localStorage.setItem('frank-board.clip',JSON.stringify(CV))}catch(_){}}
 function clipCls(){const el=$('clip');el.classList.toggle('fr',!!CV.fr);el.classList.toggle('locked',!!CV.lock);el.classList.toggle('snd',!!CV.snd);const b=el.querySelector('[data-cc=lock]');if(b)b.innerHTML=ic(CV.lock?'lock':'unlock');const s=el.querySelector('[data-cc=snd]');if(s)s.innerHTML=ic(CV.snd?'vol':'mute')}
@@ -7524,12 +7524,12 @@ function showClip(b){const old=$('clip').querySelector('video');if(old)old.pause
 {const ce=$('clip');
   ce.addEventListener('pointerdown',e=>{if(e.target.closest('[data-cc]'))return;CL.cor='';try{ce.setPointerCapture(e.pointerId)}catch(_){}CL.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cancelAnimationFrame(CL.raf);
     if(CL.ptrs.size===2){if(CV.lock)return;const[a,b]=[...CL.ptrs.values()];CL.mode='pinch';CL.sd=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));CL.sw=CL.w;CL.cx=CL.x+CL.w/2;CL.cy=CL.y+CL.w/2;return}if(CL.ptrs.size>2)return;
-    CL.raf=0;CL.vx=CL.vy=0;CL.mode=e.target.closest('.grip')&&!CV.lock?'size':'drag';CL.sx=e.clientX;CL.sy=e.clientY;CL.ox=CL.x;CL.oy=CL.y;CL.sw=CL.w;CL.hist=[[e.timeStamp,e.clientX,e.clientY]];CL.moved=false;if(CL.mode==='drag'){ce.classList.add('lift');clipQ()}});
+    CL.raf=0;CL.vx=CL.vy=0;CL.mode=e.target.closest('.grip')&&!CV.lock?'size':'drag';CL.sx=e.clientX;CL.sy=e.clientY;CL.ox=CL.x;CL.oy=CL.y;CL.sw=CL.w;CL.hist=[[e.timeStamp,e.clientX,e.clientY]];CL.moved=false;if(CL.mode==='drag'){ce.classList.add('lift');clipDraw()}});
   ce.addEventListener('pointermove',e=>{const p=CL.ptrs.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;const dx=e.clientX-CL.sx,dy=e.clientY-CL.sy;
     if(CL.mode==='pinch'){const[a,b]=[...CL.ptrs.values()];CL.w=clipW(CL.sw*Math.hypot(a.x-b.x,a.y-b.y)/CL.sd);CL.x=CL.cx-CL.w/2;CL.y=CL.cy-CL.w/2;return clipQ()}
     if(Math.hypot(dx,dy)>6)CL.moved=true;if(CL.mode==='size'){CL.w=clipW(CL.sw+Math.max(dx,dy));return clipQ()}
-    if(CL.mode==='drag'){CL.x=CL.ox+dx;CL.y=CL.oy+dy;CL.hist.push([e.timeStamp,e.clientX,e.clientY]);if(CL.hist.length>6)CL.hist.shift();clipQ()}});
-  const up=e=>{if(!CL.ptrs.delete(e.pointerId)||CL.ptrs.size)return;cancelAnimationFrame(CL.pf);CL.pf=0;ce.classList.remove('lift');const m=CL.mode;CL.mode='';if(m!=='drag'){CL.vx=CL.vy=CL.rot=0;clipDraw()}
+    if(CL.mode==='drag'){CL.x=CL.ox+dx;CL.y=CL.oy+dy;CL.hist.push([e.timeStamp,e.clientX,e.clientY]);if(CL.hist.length>6)CL.hist.shift();clipDraw()}});
+  const up=e=>{if(!CL.ptrs.delete(e.pointerId)||CL.ptrs.size)return;cancelAnimationFrame(CL.pf);CL.pf=0;ce.classList.remove('lift');const m=CL.mode;if(m==='drag'&&CL.moved&&e.type==='pointerup'){CL.x=CL.ox+e.clientX-CL.sx;CL.y=CL.oy+e.clientY-CL.sy;clipDraw()}CL.mode='';if(m!=='drag'){CL.vx=CL.vy=CL.rot=0;clipDraw()}
     if(m==='pinch'||m==='size'){clipClamp();clipDraw();if(CV.lock){CV.lx=CL.x;CV.ly=CL.y}return clipSave()}
     if(!CL.moved){CL.vx=CL.rot=0;clipDraw();ce.classList.add('show');clearTimeout(CL.ht);CL.ht=setTimeout(()=>ce.classList.remove('show'),3000);return}
     // speed from the last ~100 ms of the drag; a finger that stopped before letting go doesn't throw
@@ -7590,8 +7590,8 @@ function popDots(){cancelAnimationFrame(PD.raf);PD.raf=0;PD.go=null;if(S.clean||
   PD.go=now=>{PD.raf=0;const settled=PD.mx>-1e3?PD.on>.99&&Math.abs(PD.ex-PD.mx)<.5&&Math.abs(PD.ey-PD.my)<.5:PD.on===0,busy=react&&!settled;
     if(busy||!PD.last||now-PD.last>=50){PD.last=now;draw(now)}if(drift||busy)PD.raf=requestAnimationFrame(PD.go)};
   PD.last=0;PD.raf=requestAnimationFrame(PD.go)}
-addEventListener('pointermove',e=>{PD.mx=e.clientX;PD.my=e.clientY;pdKick()},{passive:true});addEventListener('touchmove',e=>{const p=e.touches[0];if(p){PD.mx=p.clientX;PD.my=p.clientY;pdKick()}},{passive:true});
-addEventListener('pointerdown',e=>{clearTimeout(PD.tt);PD.mx=e.clientX;PD.my=e.clientY;pdKick()},{passive:true});addEventListener('touchend',()=>{clearTimeout(PD.tt);PD.tt=setTimeout(()=>{PD.mx=PD.my=-1e4;pdKick()},700)},{passive:true});addEventListener('mouseout',e=>{if(!e.relatedTarget){PD.mx=PD.my=-1e4;pdKick()}});addEventListener('resize',()=>{PD.last=0;pdKick()});
+addEventListener('pointermove',e=>{if(CL.mode)return;PD.mx=e.clientX;PD.my=e.clientY;pdKick()},{passive:true});addEventListener('touchmove',e=>{if(CL.mode)return;const p=e.touches[0];if(p){PD.mx=p.clientX;PD.my=p.clientY;pdKick()}},{passive:true});
+addEventListener('pointerdown',e=>{if(CL.mode)return;clearTimeout(PD.tt);PD.mx=e.clientX;PD.my=e.clientY;pdKick()},{passive:true});addEventListener('touchend',()=>{clearTimeout(PD.tt);PD.tt=setTimeout(()=>{PD.mx=PD.my=-1e4;pdKick()},700)},{passive:true});addEventListener('mouseout',e=>{if(!e.relatedTarget){PD.mx=PD.my=-1e4;pdKick()}});addEventListener('resize',()=>{PD.last=0;pdKick()});
 $('popfx').innerHTML=Array.from({length:9},(_,k)=>`<i style="--x:${(k*37+7)%96}%;--s:${10+(k%3)*7}px;--d:${18+(k%4)*5}s;--dl:-${(k*2.7).toFixed(1)}s;--r:${k%2?260:-220}deg;--k:var(--${['r1','r2','r3','accent'][k%4]})"></i>`).join('');
 // ---------- desk assistant: Bit (a smooth little robot) or Pixel (a retro pixel pup that moves frame by frame). Tap it, give it a task:
 // it answers in its own voice, shows how it feels, and can change the board like the Claude panel
@@ -8166,7 +8166,7 @@ async function astAsk(q){AST.last=Date.now();clearInterval(AST.ty);const ol=$('a
 // the reply types itself out while the assistant talks, then it shows how it feels for a moment
 function astSay(txt,mood){const el=$('abt');let i=0;clearInterval(AST.ty);el.textContent='';astMood('talk');
   AST.ty=setInterval(()=>{i+=2;el.textContent=txt.slice(0,i);if(i>=txt.length){clearInterval(AST.ty);astMood(mood||'happy',3500)}},55)}
-addEventListener('pointermove',e=>{if(AST.mood!=='idle')return;const lk=$('abody').querySelector('.bit .look');if(!lk)return;const r=$('abody').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1,k=Math.min(1,d/240);
+addEventListener('pointermove',e=>{if(CL.mode)return;if(AST.mood!=='idle')return;const lk=$('abody').querySelector('.bit .look');if(!lk)return;const r=$('abody').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1,k=Math.min(1,d/240);
   lk.style.transform=`translate(${(dx/d*3.5*k).toFixed(1)}px,${(dy/d*3*k).toFixed(1)}px)`},{passive:true});
 
 // ---------- music on this PC (installed desktop app only): what plays in the Windows media session (YouTube Music in a browser, Spotify…)
