@@ -1,6 +1,15 @@
-# UrBoard v76
+# UrBoard v77
 
 Start from the latest main commit. Read CLAUDE.md for project conventions. Use synthetic data for tests. The source checkout contains no live board or chat history.
+
+## Work inside a task
+
+- Choose Work here on Now or expand an item under Tasks. For example, try “Buy oats, apples and tea”. Tick items, resume work, finish the whole task or undo. Focus can reopen the same draft. A saved draft stays local. Save to Notes adds its text to the board.
+- On a study or research task choose a saved note as source material. For study you can quiz yourself directly. Research uses supplied evidence. Verify conclusions and sources.
+- Improve with Claude is an explicit action. On Windows the updated app can invoke Claude Code from its standard local executable with desktop permission and a first-party Pro login. It uses plan allowance. There is no API fallback for this feature. Review the title and draft before sending to Claude. The adapter returns proposed text only. Application and undo are separate user decisions.
+- The mobile fallback shares the request as a synced chat when signed in. Board members can see it. Receiving replies requires a configured responder. Leaving the view does not cancel a request. Gmail opens a draft only.
+- Suggested session length considers open time, energy, due dates, saved work and prior sessions. The learning switch and reset govern history. Drafts have their own clear action.
+- Run tests/quick77.py and node tests/test_draft77.js with mocks before publishing. Exercise the desktop adapter with synthetic content only. Physical phone and microphone validation remain separate.
 
 ## Quick plan and progress
 
