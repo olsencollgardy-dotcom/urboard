@@ -1,4 +1,14 @@
-# UrBoard v78
+# UrBoard v81
+
+## v81 · Your next step
+
+In the mobile and desktop apps, Now shows one recommended task when eligible. Keep the existing detailed view with Full day. Choose One thing to switch back. A scheduled block, pinned priority, due date, available time and energy guide the suggestion. Use More for planning tools and the progress diary. With the optional diary on, help can learn from steps followed by edits or completion. Clearing the diary clears those preferences.
+
+In Autopilot open Keep my day on track. Choose whether to prepare the next draft locally, move a missed flexible block once, or request a cloud review. Only open flexible slots created by this release of Autopilot can move. Rescheduling respects meetings, stays within four hours and ends by 22:00. Review or undo the last change from the same panel. Automation runs while the app is open.
+
+Cloud review is separate and off by default. It requires a synced board with a configured API routine. Enabling it allows one automatic draft request per day on this device using your plan. Review the reply before using it. Use a fresh conversation or draft for new questions.
+
+Run tests/quick81.py with Python, Playwright and Chromium and tests/test_engine81.js with Node.
 
 ## v80 · One thing at a time
 

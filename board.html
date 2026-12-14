@@ -170,6 +170,44 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #phone80 textarea,#batch80 button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 #phone80 textarea{width:100%;display:block}#phone80 small,#batch80 small,.tile79 small{display:block;margin:6px 0}
 [data-bar80]:empty{display:none}#nowv:has(>.ubStart)>.mode80{grid-column:1}#nowv.one80:has(>.ubStart){grid-template-columns:1fr}#nowv.one80:has(>.ubStart)>*{grid-column:1}#nowv.one80:has(>.ubStart)>#ubGarden{display:none!important}
+.hero81{color:inherit;max-width:38rem;margin:0 auto;padding:1.25rem 1rem;font:inherit;line-height:1.45}
+.hero81 .k81{margin:0 0 .35rem;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.hero81 h2{margin:0 0 .5rem;font-size:clamp(1.35rem,5vw,1.9rem);line-height:1.2;font-weight:650;overflow-wrap:anywhere}
+.hero81 .why81{margin:0 0 .9rem;opacity:.75;overflow-wrap:anywhere}
+.hero81 .step81{margin:0 0 1rem;padding-left:.75rem;border-left:3px solid var(--accent,currentColor);font-size:1.05rem;overflow-wrap:anywhere}
+.hero81 .meta81{margin:0 0 1.1rem;font-size:.9rem;opacity:.7}
+.hero81 .acts81{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.hero81 button{min-height:44px;padding:.55rem 1rem;border-radius:999px;font:inherit;cursor:pointer}
+.hero81 .pill.blue{flex:1 1 100%;font-weight:600}
+.hero81 .q81{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.45)}
+.hero81 .m81{background:transparent;color:inherit;border:0;opacity:.7;text-decoration:underline;text-underline-offset:3px}
+.hero81 button:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+@media(min-width:560px){.hero81{padding:2rem 1.25rem}.hero81 .pill.blue{flex:0 1 auto}}
+
+#nowv.calm81:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:center}
+#nowv.calm81>:not(.main81,#ubGarden,[data-bar80],.cue79){display:none!important}
+#nowv.calm81 .main81{grid-column:1;min-width:0;max-width:100%;padding:0}
+#nowv.calm81 .nowhd>:not(.clock,.ubWb,.done81){display:none}
+#nowv.calm81 .nowhd{margin:0;padding:0;gap:6px;min-height:0}
+#nowv.calm81 .hero81{padding:10px 0 0;margin:0;max-width:38rem}
+#nowv.calm81 .hero81 .k81{display:none}
+#nowv.calm81 .hero81 .q81,#nowv.calm81 .hero81 .m81{font-size:.89rem;min-height:44px;padding:.5rem .85rem}
+#nowv.calm81 .hero81 .q81{border-color:currentColor}
+#nowv.calm81 .hero81 .m81{margin-left:auto}
+#nowv.calm81 .hero81 .acts81{gap:8px}
+#nowv.calm81 .hero81 .pill.blue{flex:1 0 100%;min-height:48px}
+#nowv.calm81 .full81{font-size:.84rem;min-height:38px;opacity:.8}
+#nowv.calm81 .tray81 .tools76{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#nowv.calm81 .tray81[hidden]{display:none}
+#nowv.calm81:has(>.ubStart)>#ubGarden{grid-column:1;grid-row:auto;width:100%;align-self:center}
+#nowv.calm81>[data-bar80],#nowv.calm81>.cue79{grid-column:1/-1}
+@media(min-width:900px){
+ #nowv.calm81:not([hidden]){grid-template-columns:minmax(0,1.45fr) minmax(245px,1fr);gap:20px}
+ #nowv.calm81:has(>.ubStart)>#ubGarden{grid-column:2;grid-row:1;aspect-ratio:1.28;max-height:300px}
+}
+#easy81 small{display:block;line-height:1.5}
+
+#nowv.calm81 .done81{margin-left:auto}#nowv.calm81 .hero81 .why81{margin-bottom:.55rem}#nowv.calm81 .hero81 .meta81{margin-bottom:.65rem}#nowv.calm81 .step81{margin-bottom:.6rem}
 </style></head><body>
 
 <style>
@@ -2981,6 +3019,7 @@ function action79(i){
 function finish79(ch){
  if(!journal79().length)return;
  for(const x of ch)if(x.c==='items'&&x.prev&&x.next&&!kindOf(x.next)){
+  if(x.prev.lane!=='done'&&x.next.lane==='done')remember81({...x.next,id:x.id},'worked');
   if((x.prev.lane==='done')!==(x.next.lane==='done'))event79(x.next.lane==='done'?'done':'reopen',{...x.next,id:x.id})
  }
 }
@@ -3023,7 +3062,7 @@ function trial79(){
  panel.querySelectorAll('[data-eval79]').forEach(x=>x.onclick=()=>{if(scope===scope77())record('rating',null,+x.dataset.eval79)});
  panel.querySelectorAll('[data-rule79]').forEach(x=>x.onclick=()=>{if(scope===scope77()){ubWrite(bucket78('prefs79'),{...prefs,[x.dataset.rule79]:+x.value});trial79()}});
  listen('download',()=>{const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(a)],{type:'application/json'}));link.href=url;link.download='UrBoard-'+day+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),4000)});
- listen('erase',()=>{if(confirm(t('Delete this trial and its preferences?'))){if(!ubWrite(bucket78('trial79'),null))return toast(t('Could not save'));ubWrite(bucket78('prefs79'),null);trial79()}})
+ listen('erase',()=>{if(confirm(t('Delete this trial and its preferences?'))){if(!ubWrite(bucket78('trial79'),null))return toast(t('Could not save'));ubWrite(bucket78('prefs79'),null);ubWrite(bucket78('learn81'),null);trial79()}})
 }
 // An explicit cue. A break, dismissal or merely opening a timer never earns a recovery.
 function habit79(){
@@ -3500,20 +3539,452 @@ function cue80(i){
  if(!available79(i))return null;
  return anticipate80(journal79(),{g:ctx70(i),r:'t'+ubH(scope77()+'|'+i.id).toString(36),energy:feel(),now:Date.now()})
 }
+// Start decisions81
+function rank81(rows, ctx) {
+  'use strict';
+  if (!Array.isArray(rows) || !ctx) return null;
+  const now = Math.floor(+ctx.now || 0);
+  const day = String(ctx.day || '');
+  const free = Math.max(0, Math.floor(+ctx.free || 0));
+  const en = Math.min(100, Math.max(20, +ctx.energy || 60));
+  const cap = Math.max(10, Math.round(en * 0.9)); // tired => shorter chunks
+  const c = [];
+  rows.forEach((r, i) => {
+    if (!r || r.done || r.blocked || r.id == null) return;
+    const m = +r.min > 0 ? Math.round(+r.min) : 25;
+    const timed = Number.isInteger(r.at);
+    let t, why, s = 0;
+    if (timed && r.at - now <= 10 && r.at + m > now) { t = 0; why = 'clock'; s = -r.at; }
+    else if (timed && r.at > now) return; // later fixed block: not now
+    else if (free < 1) return;
+    else if (r.pinned) { t = 1; why = 'pin'; }
+    else if (r.d && r.d < day) { t = 2; why = 'overdue'; }
+    else if (r.d && r.d === day) { t = 3; why = 'today'; }
+    else if (r.star) { t = 4; why = 'star'; }
+    else if (r.resume || r.started) { t = 5; why = 'resume'; }
+    else {
+      t = 6;
+      const ff = m <= free, fe = m <= cap;
+      // meaningful work (>=15m) outranks tiny chores unless energy is low; avoided items creep up
+      s = (ff ? 4 : 0) + (fe ? 2 : 0) + (m >= 15 ? (en >= 50 ? 2 : 1) : 0) +
+        Math.min(Math.max(+r.avoid || 0, 0), 3) * 0.5;
+      why = ff && fe ? (en < 50 ? 'energy' : 'fit') : 'next';
+    }
+    c.push({ r, i, t, s, why, m });
+  });
+  if (!c.length) return null;
+  c.sort((a, b) => a.t - b.t || b.s - a.s || a.i - b.i);
+  const b = c[0];
+  let minutes;
+  if (b.t === 0) minutes = Math.max(1, b.r.at + b.m - Math.max(now, b.r.at));
+  else {
+    let lim = Math.min(free, cap);
+    if ((+b.r.avoid || 0) >= 2) lim = Math.min(lim, 15); // avoided: just start small
+    minutes = Math.max(1, Math.min(b.m, lim));
+  }
+  return { id: b.r.id, why: b.why, minutes };
+}
+
+function shift81(blocks,busy,ctx){
+  // Pure: no mutation of inputs, no globals. Same input -> same output (idempotent).
+  const fin=Number.isFinite,isI=Number.isInteger,c5=x=>Math.ceil(x/5)*5;
+  if(!Array.isArray(blocks)||!ctx||typeof ctx!=='object')return [];
+  const {now,end,limit}=ctx;
+  if(!fin(now)||!fin(end))return [];
+  const lo=Math.max(0,Math.ceil(now)),hi=Math.min(1440,Math.floor(end));
+  // limit = max moves (default 3, hard cap 3)
+  const cap=limit==null?3:fin(limit)?Math.max(0,Math.min(3,Math.floor(limit))):0;
+  if(lo>=hi||!cap)return [];
+  const ok=b=>!!b&&typeof b==='object'&&typeof b.id==='string'&&b.id!==''&&
+    isI(b.start)&&b.start>=0&&b.start<1440&&isI(b.min)&&b.min>0&&b.min<=1440;
+  // any id seen twice (even on malformed rows) is never moved
+  const cnt=new Map();
+  for(const b of blocks)if(b&&typeof b.id==='string')cnt.set(b.id,(cnt.get(b.id)||0)+1);
+  // copy+normalize busy: drop junk and zero-length, fix swapped pairs
+  const occ=(Array.isArray(busy)?busy:[])
+    .filter(x=>Array.isArray(x)&&fin(x[0])&&fin(x[1])&&x[0]!==x[1])
+    .map(([p,q])=>[Math.min(p,q),Math.max(p,q)]);
+  // protect every scheduled block (fixed, running, done, future) even if absent from busy
+  for(const b of blocks)if(ok(b))occ.push([b.start,b.start+b.min]);
+  // only fully missed (ended by now), explicitly flexible, open, unique, well-formed
+  const cand=blocks.filter(b=>ok(b)&&cnt.get(b.id)===1&&b.flex===true&&!b.done&&
+      fin(b.priority)&&b.start+b.min<=now)
+    .sort((a,b)=>b.priority-a.priority||a.start-b.start||(a.id<b.id?-1:a.id>b.id?1:0));
+  const out=[];
+  for(const b of cand){
+    if(out.length>=cap)break;
+    let t=c5(lo),hit=true;
+    // nearest free start: jump past each conflicting interval, re-check until clean
+    while(hit&&t+b.min<=hi){
+      hit=false;
+      for(const [p,q] of occ)if(p<t+b.min&&q>t){t=c5(q);hit=true;}
+    }
+    if(!hit&&t+b.min<=hi){
+      out.push({id:b.id,from:b.start,to:t,min:b.min});
+      occ.push([t,t+b.min]); // selected moves never overlap each other
+    }
+  }
+  return out;
+}
+
+function adapt81(events, ctx) {
+  const c = ctx || {}, now = +c.now;
+  if (!c.r || !Number.isFinite(now)) return null;
+  const MIN = 6e4, PAIR = 20 * MIN, COOL = 30 * MIN, NEED = 3, EVID_N = 3, EVID_W = 2;
+  const AV = {__proto__:null, stuck:1, later:1, big:1};
+  const ACTS = ['tiny', 'breakdown', 'draft', 'resume', 'rest'];
+  const ev = (Array.isArray(events) ? events : [])
+    .filter(e => e && typeof e.k === 'string' && Number.isFinite(e.at) && e.at <= now)
+    .slice().sort((a, b) => a.at - b.at);
+  const ok = a => a === 'tiny' || a === 'breakdown' ||
+    (a === 'draft' && !!c.canDraft) ||
+    (a === 'resume' && !!(c.hasDraft || c.hasStep)) ||
+    (a === 'rest' && !!c.low);
+
+  // Avoidance since last success/intervention for this task
+  let hits = 0, kinds = {}, dis = 0, lastRest = -Infinity, lastQuiet = -Infinity;
+  for (const e of ev) {
+    if (e.k === 'rest') lastRest = e.at;
+    if (e.r !== c.r) continue;
+    if (e.k === 'worked') { hits = 0; kinds = {}; dis = 0; }
+    else if (e.k === 'step' || e.k === 'dismiss') {
+      hits = 0; kinds = {}; lastQuiet = e.at;
+      if (e.k === 'dismiss') dis++;
+    } else if (AV[e.k]) { hits++; kinds[e.k] = (kinds[e.k] || 0) + 1; }
+  }
+
+  const explicit = AV[c.reason] ? c.reason : '';
+  if (!explicit && (hits < NEED || dis >= 2 || now - lastRest < COOL || now - lastQuiet < COOL)) return null;
+  const kind = explicit || Object.keys(kinds).sort((a, b) => kinds[b] - kinds[a])[0];
+
+  let dflt;
+  if (c.low) dflt = ok('resume') ? 'resume' : 'tiny';
+  else if (kind === 'big') dflt = 'breakdown';
+  else if (kind === 'stuck') dflt = c.hasDraft ? 'resume' : ok('draft') ? 'draft' : 'tiny';
+  else dflt = ok('resume') ? 'resume' : 'tiny';
+
+  // Learn: step(action) followed by worked within 20 min, same group, no step in between
+  const st = {}, grp = ev.filter(e => e.g === c.g);
+  grp.forEach((e, i) => {
+    if (e.k !== 'step' || !ACTS.includes(e.action)) return;
+    const s = st[e.action] || (st[e.action] = { n: 0, w: 0 });
+    s.n++;
+    for (let j = i + 1; j < grp.length; j++) {
+      const f = grp[j];
+      if (f.at - e.at > PAIR || f.k === 'step') break;
+      if (f.k === 'worked' && f.r === e.r) { s.w++; break; }
+    }
+  });
+  let best = null, bs = -1;
+  for (const a of ACTS) {
+    const s = st[a];
+    if (!s || !ok(a) || s.n < EVID_N || s.w < EVID_W || s.w / s.n < 0.5) continue;
+    const sc = (s.w + 1) / (s.n + 2);
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  return best ? { action: best, hits, learned: true } : { action: dflt, hits, learned: false };
+}
+
+function prepare81(i,lang){
+ if(!i||typeof i!=='object')return null;
+ const pl=lang==='pl',L=(e,p)=>pl?p:e,cap=s=>s.charAt(0).toUpperCase()+s.slice(1),dot=s=>/[.!?:]$/.test(s)?s:s+'.';
+ const t=String(i.t||'').replace(/\s+/g,' ').trim().slice(0,200),n=String(i.note||'').trim().slice(0,4000),st=String(i.step||'').trim().slice(0,300);
+ if(!t&&!n)return null;
+ const kind=['list','mail','study','research','write','other'].includes(i.kind)?i.kind:i.ubMail===true?'mail':'other';
+ const split=s=>{const o=[];for(const a of s.split(/[\n;•]+|\s\*\s/)){const x=a.replace(/^(?:\s*(?:[-*+–—>]|\d+[.)](?=\s)|\[[ xX]?\]|[☐☑]))+\s*/,'').trim().slice(0,300);if(x.length>1&&!o.some(y=>y.toLowerCase()===x.toLowerCase())&&o.length<60)o.push(x)}return o};
+ const isQ=x=>/\?$/.test(x)||/^(?:czy|whether|maybe|perhaps|może|moze|tbd|not sure|nie wiem)(?!\p{L})/iu.test(x);
+ const items=split(n),qs=items.filter(isQ);
+ const acts=items.filter(x=>!isQ(x)).map(x=>x.replace(/^(?:todo|to-do|action(?: items?)?|zadanie|do zrobienia)\s*[:\-–]\s*/i,'').trim()).filter(Boolean);
+ const dec=acts.filter(x=>/^(?:decided|decision|agreed|ustalono|ustalenie|decyzja)(?!\p{L})/iu.test(x)),todo=acts.filter(x=>!dec.includes(x));
+ const sec=(h,a,f=x=>'- '+x)=>a.length?h+'\n'+a.map(f).join('\n'):'',join=a=>a.filter(Boolean).join('\n\n'),ask=x=>L('Clarify: ','Do wyjaśnienia: ')+x;
+ const urls=[...new Set(n.match(/https?:\/\/[^\s<>"')]+/g)||[])],to=((t+' '+n).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[''])[0];
+ const topic=re=>t.replace(re,'').replace(/^[\s:,\-–—]+/,'').trim()||t;
+ let title=t||cap(items[0]||''),body='',checks=[],first='';
+ if(kind==='list'){
+  const head=/^(?:buy|pick up|shop for|to buy|shopping(?: list)?|groceries|pack(?:ing list)?|checklist|kup(?:ić|ic)?|zakupy|lista(?: zakupów| zakupow)?|spakuj|weź|wez)(?!\p{L})/iu;
+  const tt=head.test(t)?split(t.replace(head,'').replace(/(?<!\d),|,(?!\d)|\s+(?:and|i|oraz|plus|&)\s+/giu,';')):[];
+  for(const x of [...tt,...todo,...qs.map(ask)])if(!checks.some(y=>y.toLowerCase()===x.toLowerCase()))checks.push(x);
+  if(!checks.length)return null;
+  body=checks.map(x=>'[ ] '+x).join('\n');first=L('Start with: ','Zacznij od: ')+checks[0];
+ }else if(kind==='mail'){
+  const facts=todo.filter(x=>!/^(?:(?:to|do|e-?mail|mail)\s*:\s*)?[\w.+-]+@\S+$/i.test(x));
+  title=topic(/^(?:e-?mail|mail|napisz(?: maila| mail)?(?: do)?|odpisz(?: na)?|write(?: an? e-?mail)?(?: to)?|reply to|follow[ -]?up(?: with| on)?)(?!\p{L})/iu).replace(to,'').trim()||t;
+  const lines=[...facts.map(x=>dot(cap(x))),...qs.map(x=>cap(/\?$/.test(x)?x:x+'?'))];
+  body=join([L('Hello,','Dzień dobry,'),lines.join('\n'),L('Best regards,','Pozdrawiam serdecznie,')]);
+  checks=[!to&&L('Add the recipient','Dodaj adresata'),qs.length&&L('Make sure the questions are clear','Sprawdź, czy pytania są jasne'),L('Read once before sending','Przeczytaj raz przed wysłaniem')].filter(Boolean);
+  first=!lines.length?L('Write one sentence: what do you need from them?','Napisz jedno zdanie: czego potrzebujesz od adresata?'):to?L('Read the draft and send to ','Przeczytaj szkic i wyślij do ')+to:L('Add the recipient, then send the draft','Dodaj adresata i wyślij szkic');
+ }else if(kind==='study'){
+  const tp=topic(/^(?:learn|study|review|revise|naucz si[eę]|ucz si[eę]|nauka|powtórz|powtorz|powtórka)(?!\p{L})/iu);
+  for(const x of acts){const m=!/:\/\//.test(x)&&x.match(/^(.{1,60}?)\s*(?:[:=–—]|\s-\s)\s*(.+)$/);checks.push(m?L(`What is ${m[1]}?`,`Czym jest ${m[1]}?`):L('Explain without notes: ','Wyjaśnij bez notatek: ')+x)}
+  checks.push(...qs);
+  body=join([sec(L('Recall questions','Pytania do powtórki'),checks),sec(L('Notes','Notatki'),items)]);
+  first=checks.length?L('Cover your notes and answer: ','Zakryj notatki i odpowiedz: ')+checks[0]:L(`Write from memory 3 things you know about: ${tp}`,`Zapisz z pamięci 3 rzeczy, które wiesz o: ${tp}`);
+ }else if(kind==='research'){
+  const qn=qs[0]||t||items[0],notes=todo.filter(x=>!/https?:\/\//.test(x));
+  body=join([L('Question: ','Pytanie: ')+qn,urls.length?sec(L('Sources to read','Źródła do przeczytania'),urls):L('Sources: none yet. No findings recorded.','Źródła: jeszcze brak. Brak zapisanych wyników.'),sec(L('My notes','Moje notatki'),notes),sec(L('Open questions','Otwarte pytania'),qs.slice(1))]);
+  checks=[...(urls.length?urls.slice(0,10).map(u=>L('Note the key claim from ','Zanotuj główną tezę z ')+u):[L('Find 2 independent sources','Znajdź 2 niezależne źródła'),L('Note what each says, with its link','Zanotuj, co mówi każde, z linkiem')]),L('Write a 2-sentence answer based only on sources','Napisz 2 zdania odpowiedzi tylko na podstawie źródeł')];
+  first=urls.length?L('Open and skim: ','Otwórz i przejrzyj: ')+urls[0]:L('Search for: ','Wyszukaj: ')+qn;
+ }else if(kind==='write'){
+  const tp=topic(/^(?:write|draft|outline|napisz|stwórz|stworz|opracuj|przygotuj)(?!\p{L})/iu);
+  title=cap(tp);
+  body=join([cap(tp),...todo.map(x=>dot(cap(x))),sec(L('To decide','Do decyzji'),qs)]);
+  checks=todo.map(x=>L('Expand: ','Rozwiń: ')+x);
+  first=todo.length?L('Turn into 2 full sentences: ','Zamień w 2 pełne zdania: ')+todo[0]:L(`Write one rough sentence with the main point of: ${tp}`,`Napisz jedno robocze zdanie z główną myślą: ${tp}`);
+ }else{
+  const doc=/(\bdocs?\b|\bdocument|dokument|report|raport|plik|\bfile|slajd|slide|prezentac|presentation|pdf|tabel|sheet|arkusz|formularz|\bforms?\b|wniosek|faktur|invoice|\bcv\b|umow|contract)/i.test(t);
+  if(items.length){
+   checks=[...todo,...qs.map(ask)];
+   body=join([sec(L('Decisions','Decyzje'),dec),sec(L('Actions','Działania'),todo,x=>'[ ] '+x),sec(L('Open questions','Otwarte pytania'),qs)]);
+   first=todo.length?L('Do first: ','Najpierw: ')+todo[0]:qs.length?ask(qs[0]):'';
+  }else if(doc)first=L(`Open the file and write the first line of: ${t}`,`Otwórz plik i napisz pierwszą linijkę: ${t}`);
+  else if(!st)return null;
+ }
+ return {kind,title:(title||t).slice(0,120),body:body.slice(0,6000),to:kind==='mail'?to:'',checks:checks.slice(0,40),first:(first||st).slice(0,300)};
+}
+
+function styles81(){return `
+.hero81{color:inherit;max-width:38rem;margin:0 auto;padding:1.25rem 1rem;font:inherit;line-height:1.45}
+.hero81 .k81{margin:0 0 .35rem;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.hero81 h2{margin:0 0 .5rem;font-size:clamp(1.35rem,5vw,1.9rem);line-height:1.2;font-weight:650;overflow-wrap:anywhere}
+.hero81 .why81{margin:0 0 .9rem;opacity:.75;overflow-wrap:anywhere}
+.hero81 .step81{margin:0 0 1rem;padding-left:.75rem;border-left:3px solid var(--accent,currentColor);font-size:1.05rem;overflow-wrap:anywhere}
+.hero81 .meta81{margin:0 0 1.1rem;font-size:.9rem;opacity:.7}
+.hero81 .acts81{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.hero81 button{min-height:44px;padding:.55rem 1rem;border-radius:999px;font:inherit;cursor:pointer}
+.hero81 .pill.blue{flex:1 1 100%;font-weight:600}
+.hero81 .q81{background:transparent;color:inherit;border:1px solid rgba(127,127,127,.45)}
+.hero81 .m81{background:transparent;color:inherit;border:0;opacity:.7;text-decoration:underline;text-underline-offset:3px}
+.hero81 button:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:2px}
+@media(min-width:560px){.hero81{padding:2rem 1.25rem}.hero81 .pill.blue{flex:0 1 auto}}
+`}
+
+function hero81(m,L,E){
+  m=m&&typeof m==='object'?m:{};
+  const c=(s,n)=>{const a=Array.from(String(s==null?'':s).replace(/\s+/g,' ').trim());return a.length>n?a.slice(0,n-1).join('').trimEnd()+'…':a.join('')};
+  const title=c(m.title,120)||L('Choose one small thing','Wybierz jedną małą rzecz');
+  const why=c(m.why,160),step=c(m.step,160),dl=c(m.deadline,40),rescue=c(m.rescue,40);
+  const min=Number.isFinite(m.minutes)&&m.minutes>0?Math.min(999,Math.round(m.minutes)):0;
+  const cta=m.paused?L('Resume','Wznów'):(c(m.cta,40)||L('Start','Zacznij'));
+  const kick=m.paused?L('Paused','Wstrzymane'):m.ready===false?L('Prepare first','Najpierw przygotuj'):L('Now','Teraz');
+  const meta=[min?'~'+min+' min':'',dl?L('Due ','Termin: ')+E(dl):''].filter(Boolean).join(' · ');
+  return '<section class="hero81" aria-label="'+E(L('Now','Teraz'))+'">'
+    +'<p class="k81">'+E(kick)+'</p>'
+    +'<h2>'+E(title)+'</h2>'
+    +(why?'<p class="why81">'+E(why)+'</p>':'')
+    +(step?'<p class="step81"><span class="vh81">'+E(L('First step: ','Pierwszy krok: '))+'</span>'+E(step)+'</p>':'')
+    +(meta?'<p class="meta81">'+meta+'</p>':'')
+    +'<div class="acts81">'
+    +'<button type="button" class="pill blue" data-go81>'+E(cta)+'</button>'
+    +'<button type="button" class="q81" data-help81>'+E(rescue||L("I'm stuck",'Nie wiem, jak zacząć'))+'</button>'
+    +'<button type="button" class="m81" data-more81>'+E(L('More','Więcej'))+'</button>'
+    +'</div></section>';
+}
+
+
+// End decisions81
+function calm81(){return !!ubRead(bucket78('simple80'),['windows','android'].includes(APPK()))}
+function memory81(){return journal79().length?ubRead(bucket78('learn81'),[]):[]}
+function hash81(i){return 't'+ubH(scope77()+'|'+i.id).toString(36)}
+function remember81(i,k,action=''){
+ const a=journal79();if(!i||!a.length||dnum79(iso(T()))-dnum79(a[0].d)>=28)return;
+ const at=Date.now(),r=hash81(i),ev=memory81().filter(e=>e.at<=at&&e.at>at-28*864e5);
+ if(ev.at(-1)?.r===r&&ev.at(-1).k===k&&at-ev.at(-1).at<30000)return;
+ ubWrite(bucket78('learn81'),[...ev.slice(-299),{at,k,action,r,g:ctx70(i)}])
+}
+function outline81(i){
+ const src=make77(i,LANG==='pl');
+ return prepare81({...i,kind:src.kind},LANG)
+}
+function aid81(i,reason=''){
+ const d=saved77(i.id),p=outline81(i);
+ return adapt81(memory81(),{r:hash81(i),g:ctx70(i),now:Date.now(),low:feel()<50,reason,hasStep:!!i.step,hasDraft:!!d,canDraft:!!p?.body})
+}
+function choose81(){
+ const {cur,late,B}=nowSplit(),td=iso(T()),m=nowM(),pin=tFoc(),recent=ubRecent(),ev=evOn(td),hist=memory81();
+ const allowed=b=>!b.done&&(!FLK||FLK.has(b.id))&&b.kind==='task'&&available79(byId(b.ref));
+ const pool=cur.concat(late).filter(allowed);
+ if(!pool.length&&!FLK&&!cur.length){
+  for(const i of items)if(available79(i)&&!i.sample&&!i.check79&&!i.at79&&i.lane==='now'&&!B.some(b=>b.ref===i.id))
+   pool.push({id:i.id,ref:i.id,kind:'task',min:i.min||15})
+ }
+ if(!pool.length)return;
+ if(cur.some(b=>b.kind!=='task'&&okt(b.at)&&toM(b.at)<=m+10))return;
+ if(ev.some(e=>okt(e.at)&&toM(e.at)<=m&&(okt(e.end)?toM(e.end)>toM(e.at)?toM(e.end):1440:toM(e.at)+60)>m))return;
+ const rows=pool.map(b=>{
+  const i=byId(b.ref);
+  return {id:b.id,at:okt(b.at)?toM(b.at):null,d:okd(i.d)?i.d:'',min:b.min||i.min||15,pinned:pin===b.id||b.mit||!!pinned70(i),star:!!i.star,resume:recent?.id===i.id,started:!!i.go,avoid:hist.filter(x=>x.r===hash81(i)&&['later','stuck','big'].includes(x.k)).length}
+ });
+ const p=rank81(rows,{day:td,now:m,free:Math.min(1440-m,ubFree(m,B,ev)),energy:feel()});
+ const b=p&&pool.find(b=>b.id===p.id);if(!b)return;
+ return {b,i:byId(b.ref),p}
+}
+function describe81(i,p){
+ const L=lang80,d=saved77(i.id),a=outline81(i);
+ const reasons={clock:L('On your schedule','Teraz w planie'),pin:L('Your priority','Twój priorytet'),overdue:L('Past its due date','Po terminie'),today:L('Due today','Termin dzisiaj'),star:L('Starred','Ważne'),resume:L('Continue where you stopped','Wróć do ostatniego kroku'),fit:L('Fits before your next commitment','Mieści się w wolnym czasie'),energy:L('Fits your energy today','Na dzisiejszy poziom energii'),next:L('A small part is enough','Wystarczy mały krok')};
+ let step=i.step||a?.first||guidance79(i).hint;
+ if(d?.kind==='list')step=d.checks?.find(c=>!c.on)?.s||step;
+ if(!d&&isMail70(i))step=L('Check the draft and add any missing details.','Przeczytaj szkic i uzupełnij brakujące szczegóły.');
+ if(d?.kind==='mail')step=L('Check the recipient and wording.','Sprawdź adresata i treść.');
+ if(d?.proposal||d?.pending&&previewAI77(d,i.id))step=L('Compare both versions before choosing.','Porównaj obie wersje przed wyborem.');
+ const doc=d||a?.body||legacy79(i)||isMail70(i)||isReceipt79(i);
+ const cta=d?.proposal?L('Compare versions','Porównaj wersje'):d?L('Continue work','Kontynuuj'):isReceipt79(i)?L('Find confirmation','Znajdź potwierdzenie'):isMail70(i)?L('Review draft','Sprawdź szkic'):doc?L('Open my work','Otwórz zadanie'):L('Start for 2 min','Zacznij na 2 min');
+ return {title:i.t,why:reasons[p.why],step:step===i.t?'':step,minutes:p.minutes,deadline:okd(i.d)&&p.why!=='today'?i.d:'',cta,doc:!!doc}
+}
+function autoSave81(i){
+ if(!available79(i)||legacy79(i)||saved77(i.id)||i.sample||i.check79||isReceipt79(i)||ubRead(bucket78('skipped80'),[]).includes(i.id))return;
+ const a=outline81(i);
+ if(!a?.body||(!i.note&&a.kind!=='list')||String(i.note||'').length>4000||a.kind==='mail'&&!i.note?.trim())return;
+ const key=Date.now().toString(36)+Math.random().toString(36).slice(2);
+ const v={task:i.t,kind:a.kind,to:a.to,subject:a.title,body:a.kind==='list'?'':a.body,checks:a.checks.map(s=>({s,on:false})),at:Date.now(),auto78:true,run80:key};
+ if(ubWrite(docKey77(i.id),v)&&!ubWrite(bucket78('outputs80'),[{id:i.id,key},...results80().filter(x=>x.id!==i.id)].slice(0,100)))ubWrite(docKey77(i.id),null)
+}
+function begin81(i,b,kind){
+ if(!available79(i))return;
+ const work=kind==='draft'||kind==='resume';
+ remember81(i,'step',kind);
+ if(work){autoSave81(i);open79(i,true);return}
+ if(!FO)start2(b.id,i,!!ubLinked(b),kind==='tiny')
+}
+function help81(i,b,reason){
+ const L=lang80,key=scope77(),snap=i.t;
+ remember81(i,reason);
+ const a=aid81(i,reason),small=outline81(i),d=saved77(i.id);
+ const action=a?.action||'tiny',active=()=>key===scope77()&&available79(byId(i.id))&&byId(i.id).t===snap;
+ const label={tiny:L('Try just 1 min','Tylko 1 minuta'),resume:L('Pick up my last step','Wróć do mojego kroku'),draft:L('Show me a first draft','Pokaż pierwszy szkic'),breakdown:L('Do just this step','Zrób tylko ten krok')};
+ const clue=action==='resume'&&d?.body?d.body.split('\n').find(x=>x.length>10)?.slice(0,120):null;
+ const first=clue||i.step||(reason==='big'?(small?.checks?.[0]||guidance79(i,'big',2).hint):small?.first)||guidance79(i,reason,2).hint;
+ const root=sheet76('A smaller step',`<p class="sm">${esc(i.t)}</p><div class="tile79"><strong>${esc(first)}</strong>${a?.learned?'<small>'+L('This approach helped you start before.','Ten sposób już pomógł Ci zacząć.')+'</small>':''}</div>
+ <button class="pill blue" id="try81">${label[action]||label.tiny}</button>
+ <div class="tools76">${reason!=='big'?'<button class="pill" id="big81">'+L('Too big','Za duże')+'</button>':''}<button id="rest81" class="lnk">${h78('Take 5 min')}</button></div>`);
+ root.querySelector('#try81').onclick=()=>{if(!active())return sh.close();sh.close();begin81(i,b,action==='breakdown'?(small?.body?'draft':'tiny'):action)};
+ if($('big81'))$('big81').onclick=()=>{if(active())help81(i,b,'big')};
+ $('rest81').onclick=()=>{if(active()){remember81(i,'rest');pause79(i)}}
+}
+function mount81(){
+ const n=$('nowv');n.classList.remove('one80','calm81');
+ if(!calm81()||FO)return;
+ const pick=choose81();if(!pick)return;
+ const {i,p,b}=pick,L=lang80,m=describe81(i,p),key=scope77(),aid=aid81(i),target=ubLinked(b);
+ if(target&&!m.doc)m.cta=L('Open and start','Otwórz i zacznij');
+ if(aid)m.rescue=L('Try a smaller step','Spróbuj mniejszego kroku');
+ head(L('Your next step','Twój następny krok'),'');
+ const valid=()=>scope77()===key&&available79(byId(i.id))&&i.t===byId(i.id).t;
+ const opts=`<div class="tray81" hidden><div class="tools76">
+ <button class="pill" data-work77="${esc(i.id)}">${h78('Work here')}</button>
+ <button class="pill" data-plan76>${h78('Quick plan')}</button>
+ <button class="pill" data-pilot78>${h78('Autopilot')}</button>
+ <button class="pill" data-stats76>${h78('My progress')}</button>
+
+ </div></div>`;
+ const main=document.createElement('div');main.className='main81';
+ main.innerHTML=hero81(m,L,esc)+opts;
+ const go=main.querySelector('[data-go81]'),more=main.querySelector('[data-more81]'),tray=main.querySelector('.tray81');
+ if(m.doc)go.dataset.work77=i.id;
+ go.onclick=e=>{e.stopPropagation();if(valid())begin81(i,b,m.doc?'draft':'start')};
+ more.setAttribute('aria-expanded','false');
+ more.onclick=()=>{tray.hidden=!tray.hidden;more.setAttribute('aria-expanded',String(!tray.hidden))};
+ main.querySelector('[data-help81]').onclick=()=>{if(valid())help81(i,b,'stuck')};
+ n.prepend(main);n.classList.add('calm81');
+ const hd=n.querySelector('.nowhd');if(hd){main.prepend(hd);
+  if(today().blocks?.some(x=>x.id===b.id))hd.insertAdjacentHTML('beforeend','<button class="ck done81" data-bdone="'+esc(b.id)+'" aria-label="'+esc(L('Mark done','Oznacz jako zrobione'))+'"></button>')}
+ const swap=n.querySelector('[data-simple80]');if(swap){swap.classList.add('full81');tray.after(swap)}
+ const cue=n.querySelector('[data-hint80]');if(cue)tray.append(cue);
+ const drafts=n.querySelector('[data-batch80]');if(drafts)tray.append(drafts);
+ if($('inbox78')?.children.length)tray.append($('inbox78'));
+}
+function config81(){return ubRead(bucket78('options81'),{})}
+function openDay81(){
+ const day=iso(T()),plan=plans[day],cfg=config81();
+ if(!cfg.shift||!plan?.blocks||FO||sh.open||document.hidden||!got.plan||!got.items||!got.events||SY.on&&(!SY.at||SY.busy||SY.err||SY.q.size))return;
+ const prev=ubRead(bucket78('moved81')),now=nowM();
+ if(prev?.day===day&&now-prev.now<10)return;
+ const blocks=plan.blocks.map(b=>{
+  const i=byId(b.ref),flex=b.kind==='task'&&b.flex81===b.at&&b.flexMin81===b.min&&available79(i)&&!i.at79&&!i.check79&&!b.fixed&&!b.locked&&(!cfg.area||ctx70(i)===cfg.area);
+  return {id:b.id,start:okt(b.at)?toM(b.at):null,min:+b.min,done:!!b.done,flex:!!flex,priority:i?.star||b.mit?3:i?.d&&i.d<=day?2:1}
+ });
+ const changes=shift81(blocks,busy76(),{now,end:Math.min(1320,now+240),limit:3});
+ if(!changes.length)return;
+ const next={...plan,blocks:plan.blocks.map(b=>{
+  const x=changes.find(x=>x.id===b.id);if(!x)return b;
+  const {flex81,flexMin81,...rest}=b;return {...rest,at:hhmm(x.to)}
+ })};
+ const receipt={day,now,rows:changes.map(x=>({id:x.id,from:x.from,to:x.to,hash:stamp81(next.blocks.find(b=>b.id===x.id))}))};
+ if(!ubWrite(bucket78('moved81'),receipt))return;
+ put('plan',day,next);toast(lang80('Adjusted your flexible tasks','Przesunięto elastyczne zadania'),{label:t('Undo'),fn:undo81})
+}
+function stamp81(b){return ubH(JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k]])))}
+function undo81(){
+ const key=bucket78('moved81'),r=ubRead(key),p=r&&plans[r.day];
+ if(!p||r.day!==iso(T())||r.undone||FO)return;
+ let count=0;
+ const blocks=p.blocks.map(b=>{
+  const x=r.rows.find(x=>x.id===b.id);
+  if(!x||b.done||stamp81(b)!==x.hash||b.at!==hhmm(x.to))return b;
+  count++;return {...b,at:hhmm(x.from)}
+ });
+ if(!count)return toast(lang80('Kept your later edits','Zachowano późniejsze zmiany'));
+ ubWrite(key,{...r,undone:true});put('plan',r.day,{...p,blocks});sh.close();toast(t('Undone'))
+}
+function controls81(root){
+ const L=lang80,c=config81(),scope=scope77(),r=ubRead(bucket78('moved81')),last=r&&!r.undone&&r.day===iso(T());
+ const panel=document.createElement('details');panel.id='easy81';
+ panel.innerHTML=`<summary>${L('Keep my day on track','Pomóż mi w ciągu dnia')}</summary><div class="pick78">
+ <label><input id="shift81" type="checkbox" ${c.shift?'checked':''}>${L('Reschedule missed Autopilot tasks','Przesuwaj zaległe zadania z Autopilota')}</label>
+ <small>${L('Once per task, into the next four hours before 22:00. Fixed times and meetings stay put.','Raz na zadanie, w ciągu czterech godzin, przed 22:00. Stałe godziny i spotkania zostają.')}</small>
+ <label><input id="prep81" type="checkbox" ${c.prep?'checked':''}>${L('Prepare my next draft on this device','Przygotuj następny szkic na tym urządzeniu')}</label>
+ <small>${L('Uses task notes while the app is open. No messages sent.','Korzysta z notatek przy otwartej aplikacji. Niczego nie wysyła.')}</small>
+ ${account78()?`<label><input id="cloud81" type="checkbox" ${c.cloud?'checked':''}>${L('Ask Claude to improve one draft a day','Poproś Claude o poprawę jednego szkicu dziennie')}</label><small>${L('Shares the next new automatic draft and task title in synced chat. Uses your Claude plan. Always review the result.','Udostępnia kolejny nowy automatyczny szkic i tytuł w czacie tablicy. Korzysta z planu Claude. Sprawdź propozycję.')}</small>`:''}
+ ${last?r.rows.map(x=>`<small>${esc(short((plans[r.day]?.blocks||[]).find(b=>b.id===x.id)?.t||L('Task','Zadanie')))} · ${hhmm(x.from)} → ${hhmm(x.to)}</small>`).join('')+'<button id="undo81" class="pill">'+h78('Undo')+'</button>':''}
+ <small id="state81" role="status"></small></div>`;
+ root.querySelector('#batch80').after(panel);
+ if(last)panel.open=true;
+ if($('undo81'))$('undo81').onclick=()=>{if(scope===scope77())undo81()};
+ panel.onchange=e=>{
+  if(scope!==scope77()||!panel.isConnected)return;
+  if(e.target.id==='cloud81'&&e.target.checked)$('prep81').checked=true;
+  if(!$('prep81').checked&&$('cloud81'))$('cloud81').checked=false;
+  const ok=ubWrite(bucket78('options81'),{shift:$('shift81').checked,prep:$('prep81').checked,cloud:!!$('cloud81')?.checked});
+  $('state81').textContent=ok?L('Saved on this device','Zapisano na tym urządzeniu'):t('Could not save')
+ }
+}
+let working81=false;
+async function background81(){
+ if(working81||document.hidden||FO||sh.open||!got.items||!got.events||!got.plan||SY.on&&(!SY.at||SY.busy||SY.err||SY.q.size))return;
+ const cfg=config81();if(!cfg.shift&&!cfg.prep)return;
+ openDay81();if(!cfg.prep)return;
+ const pick=choose81(),i=pick?.i;if(!i||i.sample||i.at79||i.check79||legacy79(i))return;
+ const key=docKey77(i.id),day=iso(T()),prior=saved77(i.id);
+ if(!prior){autoSave81(i);if(saved77(i.id)&&$('nowv')?.offsetWidth)renderNow()}
+ const v=saved77(i.id),log=bucket78('sent81'),who=account78();
+ if(!cfg.cloud||!who||!got.chat||!v?.auto78||!v.run80||v.task!==i.t||v.pending||v.proposal||!v.body?.trim()||v.body.length>4000||v.kind==='list'||ubRead(log)===day||links78().some(x=>job78(x.thread)))return;
+ working81=true;
+ try{
+  if(await call78('')!=='ok'||document.hidden||sh.open||FO||!config81().cloud||who!==account78()||key!==docKey77(i.id)||saved77(i.id)?.at!==v.at||byId(i.id)?.t!==v.task||choose81()?.i?.id!==i.id||ubRead(log)===day)return;
+  const thread='draft77-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),at=new Date().toISOString();
+  const q=prompt77({kind:v.kind,title:i.t,body:v.body,instruction:lang80('Make this concise and ready to review.','Skróć i przygotuj do sprawdzenia.'),pl:LANG==='pl'});
+  if(!ubWrite(log,day))return;
+  if(!ubWrite(key,{...v,auto78:false,at:v.at+1,pending:{thread,q,base:v.body,created:Date.now()}})){ubWrite(log,null);return}
+  if(!submit78(thread,i.id)){ubWrite(key,v);ubWrite(log,null);return}
+  put('chat',thread,{title:t('Draft review'),at,upd:at,turns:[[q,'','wait']]})
+ }finally{working81=false}
+}
+setInterval(background81,60000);
+setTimeout(background81,9000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(background81,4000)});
 function modes80(b){
- const L=lang80,simple=ubRead(bucket78('simple80')),i=b?.kind==='task'&&byId(b.ref),h=i&&cue80(i),rows=results80();
+ const L=lang80,simple=calm81(),i=b?.kind==='task'&&byId(b.ref),h=i&&cue80(i),rows=results80();
  return `<div data-bar80>${guardBar80()}</div><div class="tools76 mode80">
  <button class="lnk" data-simple80 aria-pressed="${!!simple}">${simple?L('Full day','Pełny widok'):L('One thing','Jedna rzecz')}</button>
  ${rows.length?'<button class="lnk" data-batch80>'+L('Drafts','Szkice')+' · '+rows.length+'</button>':''}
  ${h?'<button class="pill" data-hint80="'+esc(i.id)+'">'+(h.mode==='partner'?L('Try together','Spróbuj z kimś'):L('Small start','Mały krok')+' · '+h.minutes+' min')+'</button>':''}</div>`
 }
 function applyMode80(b){
- const n=$('nowv');n.classList.toggle('one80',!!ubRead(bucket78('simple80'))&&!!b);
+ mount81();
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-shield80],[data-simple80],[data-hint80],[data-batch80]');if(!b)return;
  e.preventDefault();e.stopPropagation();
- if(b.hasAttribute('data-simple80')){ubWrite(bucket78('simple80'),!ubRead(bucket78('simple80')));renderNow();return}
+ if(b.hasAttribute('data-simple80')){ubWrite(bucket78('simple80'),!calm81());renderNow();return}
  if(b.hasAttribute('data-batch80')){show78();$('batch80').open=true;$('batch80').scrollIntoView();return}
  if(b.dataset.hint80){
   const i=byId(b.dataset.hint80),h=cue80(i);if(!h)return;
@@ -3605,6 +4076,7 @@ function lastWork79(i){
 }
 function checkpoint79(i){
  if(!tracked79(i))return;
+ remember81(i,'worked');
  ubWrite(bucket78('lastWork79'),{r:i.id,at:Date.now()});
  action79(i);widgetSoon()
 }
@@ -3692,7 +4164,7 @@ function complete77(i){
  commit(ch,t('Finished: {k}',{k:kw(it)}))
 }
 document.addEventListener('click',e=>{
- const link=e.target.closest('[data-work77]');if(!link)return;
+ const link=e.target.closest('[data-work77]');if(!link||link.hasAttribute('data-go81'))return;
  e.stopPropagation();e.preventDefault();
  const i=byId(link.dataset.work77);if(i)open79(i)
 },true);
@@ -4258,7 +4730,7 @@ function execute78(group,txt,automatic=false){
   const i=list.find(x=>x.id===s.id);
   let b=s.blockId&&blocks.find(y=>y.id===s.blockId&&y.ref===s.id);
   if(!b){if(blocks.some(y=>y.id===s.id||y.ref===s.id))return;blocks.push(b={id:i.id,ref:i.id,kind:'task',t:i.t,done:false,win:'any'})}
-  Object.assign(b,{at:hhmm(s.start),min:s.min,base75:i.min||15,slice75:!!s.partial});
+  Object.assign(b,{at:hhmm(s.start),min:s.min,base75:i.min||15,slice75:!!s.partial,flex81:hhmm(s.start),flexMin81:s.min});
   if(from)i.lane='now'
  }
  for(const i of added)ch.push({c:'items',id:i.id,prev:null,next:i});
@@ -4333,6 +4805,7 @@ function show78(initial='',result=false){
  paint();parse();
  const d=ta.closest('details');d.ontoggle=()=>{if(d.open)requestAnimationFrame(()=>d.scrollIntoView({block:'start'}))};
  receipt80(root,()=>group);
+ controls81(root);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-pilot78]');
@@ -5810,10 +6283,10 @@ $('nowv').addEventListener('click',e=>{const x=e.target.closest('[data-coach]');
 $('nowv').addEventListener('click',e=>{
   const mv1=e.target.closest('[data-mv1]');if(mv1){start2(mv1.dataset.mv1,null,true,true);return}
   const mvx=e.target.closest('[data-mvx]');if(mvx){const d=mvx.dataset.mvd,x=ubRead('mvx',{})||{},ids=x.d===d&&Array.isArray(x.ids)?x.ids:[];if(!ids.includes(mvx.dataset.mvx))ids.push(mvx.dataset.mvx);ubWrite('mvx',{d,ids:ids.slice(-50)});mvx.closest('.ubMv')?.remove();return}
-  const wy=e.target.closest('[data-why]');if(wy){e.stopPropagation();const b=(today().blocks||[]).find(v=>String(v.id)===String(easeId)),c=wy.dataset.why;if(!b)return;easeWhy=easeWhy===c?'':c;ub68Reason(b,easeWhy);renderNow();$('nowv').querySelector(`[data-why="${c}"]`)?.focus({preventScroll:true});return}
+  const wy=e.target.closest('[data-why]');if(wy){e.stopPropagation();const b=(today().blocks||[]).find(v=>String(v.id)===String(easeId)),c=wy.dataset.why;if(!b)return;if(c!==easeWhy)remember81(byId(b.ref),c==='big'?'big':'stuck');easeWhy=easeWhy===c?'':c;ub68Reason(b,easeWhy);renderNow();$('nowv').querySelector(`[data-why="${c}"]`)?.focus({preventScroll:true});return}
   const x=e.target.closest('[data-ease],[data-tiny],[data-alt]');if(!x)return;
   e.stopPropagation();const d=x.dataset;
-  if(d.ease){easeId=easeId===d.ease?'':d.ease;easeWhy='';ub68Reason(null,'');renderNow();const el=$('ubEase');(easeId?el.querySelector('[data-tiny]'):$('nowv').querySelector('[data-ease]')).focus({preventScroll:true});
+  if(d.ease){easeId=easeId===d.ease?'':d.ease;easeWhy='';if(easeId)remember81(byId((today().blocks||[]).find(b=>b.id===easeId)?.ref),'stuck');ub68Reason(null,'');renderNow();const el=$('ubEase');(easeId?el.querySelector('[data-tiny]'):$('nowv').querySelector('[data-ease]')).focus({preventScroll:true});
     if(easeId&&!still())el.animate([{opacity:.65,transform:'translateY(-5px)'},{opacity:1,transform:'none'}],{duration:210});return}
   easeId='';
   if(d.alt)tinyStart(byId(d.alt));else start2(d.tiny,null,true,true);
@@ -7654,7 +8127,7 @@ const qwBox=(b,src,q)=>{b.classList.add('qwait');b.textContent='';const L=cls(),
   if(src==='wait'){if(q)lk('https://claude.ai/new?q='+encodeURIComponent(q),t('Ask in the Claude app now ↗'));if(L.length)lk(clink(),t('Open the board in Claude ↗'));else lk('https://claude.ai/new?q='+encodeURIComponent(CLSETQ()),t('Set up UrBoard there ↗'))}return b};
 const RLID=Math.random().toString(36).slice(2,8);let RLY=0;
 async function relay(){if(RLY||!CLOUD||!SAM||SAM.shim)return;const now=Date.now();
-  for(const th of threads){const i=th.turns.findIndex(x=>x[2]==='wait'||/^work:/.test(x[2]||'')&&now-(+String(x[2]).split(':')[2]||0)>180000);if(i<0)continue;RLY=1;const q=th.turns[i][0];
+  for(const th of threads){if(archived81(th))continue;const i=th.turns.findIndex(x=>x[2]==='wait'||/^work:/.test(x[2]||'')&&now-(+String(x[2]).split(':')[2]||0)>180000);if(i<0)continue;RLY=1;const q=th.turns[i][0];
     const save=T=>{put('chat',th.id,{title:th.title||thTitle({turns:T}),at:th.at||new Date().toISOString(),upd:new Date().toISOString(),turns:T.slice(-40)});if(th.id===CT){chat=T;if(ask.open&&!$('askGo').disabled)chatLog()}};
     const same=k=>k!==i&&th.turns[k][2]==='wait'&&norm(th.turns[k][0]).trim()===norm(q).trim();
     if(q.trim().length<2){save(th.turns.map((x,k)=>k===i?[q,t('Too short to answer: write a bit more.')]:x));RLY=0;return setTimeout(relay,300)}
@@ -7663,7 +8136,16 @@ async function relay(){if(RLY||!CLOUD||!SAM||SAM.shim)return;const now=Date.now(
      const o=await SAM(only?q:askPrompt(q),{cache:false,...mopts()});countAsk();const r=only?{reply:String(o?.text||'').slice(0,6000),actions:[]}:pj(o&&o.text),rp=typeof r.reply==='string'?r.reply:'',done=applyAI(Array.isArray(r.actions)?r.actions.slice(0,20):[]);T=T.map((x,k)=>k===i?[q,rp+(done.length?'\n✓ '+done.join(' · '):'')]:x)}
     catch(e){T=T.map((x,k)=>k===i?[q,errText(e&&e.code,e)]:x)}
     save(T);RLY=0;return setTimeout(relay,800)}}
-function askOff(qs){$('askQ').value='';if(canRelay()){const lt=chat[chat.length-1];if(lt&&lt[2]==='wait'&&norm(lt[0]).trim()===norm(qs).trim()){shown=null;chatLog();return}chat.push([qs,'','wait']);saveChat();shown=tk(chat[chat.length-1]);const bx=qwBox(aSay('',[],qs),'wait',qs);aout.scrollTop=aout.scrollHeight;wake().then(st=>{if(st==='ok'&&bx.isConnected)qwBox(bx,'wait',qs)});return}const why=aiWhy();
+function archived81(th){
+ // Never auto-drain an old backlog larger than a single cloud batch.
+ return !!th&&Array.isArray(th.turns)&&(!th.at||th.at<='2026-12-14T20:04:46.561Z')&&th.turns.filter(x=>x?.[2]==='wait').length>4
+}
+function fork81(){
+ const th=threads.find(x=>x.id===CT);
+ if(!th||!(archived81(th)||String(th.id).startsWith('draft77-')||th.at&&th.at<='2026-12-14T20:04:46.561Z'&&/^c[a-z0-9]{8}$/.test(th.id)))return;
+ openThread(null)
+}
+function askOff(qs){$('askQ').value='';if(canRelay()){fork81();const lt=chat[chat.length-1];if(lt&&lt[2]==='wait'&&norm(lt[0]).trim()===norm(qs).trim()){shown=null;chatLog();return}chat.push([qs,'','wait']);saveChat();shown=tk(chat[chat.length-1]);const bx=qwBox(aSay('',[],qs),'wait',qs);aout.scrollTop=aout.scrollHeight;wake().then(st=>{if(st==='ok'&&bx.isConnected)qwBox(bx,'wait',qs)});return}const why=aiWhy();
   const box=aSay(t('Claude isn’t connected in this app: {w}',{w:why}),[],qs),a=document.createElement('a');a.className='pill blue';a.href='https://claude.ai/new?q='+encodeURIComponent(qs);a.target='_blank';a.rel='noopener';a.textContent=t('Ask in claude.ai ↗');box.append(a);aout.scrollTop=aout.scrollHeight}
 async function askGo(){const qs=$('askQ').value.trim();if(!qs)return;if(MODE==='full')return fullGo(qs);if(!SAM&&await aiTry())return askGo();if(!SAM)return askOff(qs);actl=new AbortController();$('askGo').disabled=true;$('askStop').hidden=false;$('askQ').value='';aSay(t('Thinking…'),[],qs).classList.add('wait');
   try{const o=await SAM(askPrompt(qs),{signal:actl.signal,cache:false,...mopts()});countAsk();const r=pj(o&&o.text),rp=typeof r.reply==='string'?r.reply:'';chat.push([qs,rp]);shown=tk(chat[chat.length-1]);saveChat();const box=aSay(rp,applyAI(Array.isArray(r.actions)?r.actions.slice(0,20):[]));if(o&&o.modelApplied){const m=document.createElement('span');m.className='mod';m.textContent=t('Answered by {m}',{m:o.modelApplied});box.append(m)}}
@@ -8064,7 +8546,7 @@ async function mdUse(h,k){const w=mdLib().find(x=>x.h===h);if(!w||MD.busy)return
 const bvTxt=()=>BV?t('Version from {d}',{d:new Date(BV*1000).toLocaleString(LOC(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}):t('Version: straight from the source');
 // what changed lately, in Frank's words; after an update the board says so once
 // What’s new (Settings › What’s new): newest release first; each is [date, [headline EN, PL], [[title EN, title PL, detail EN, detail PL], …]]
-const NEWS=[["2026-12-14", ["One thing at a time", "Jedna rzecz naraz"], [["Drafts", "Szkice", "Autopilot can turn task notes into drafts on this device. Choose Prepare drafts from tasks.", "W Autopilocie wybierz Przygotuj szkice z zadań. Szkice zostają na urządzeniu."], ["One thing", "Jedna rzecz", "Hide the rest of the day and set a return reminder inside your draft.", "Ukryj resztę dnia i ustaw przypomnienie o powrocie w szkicu."], ["Claude", "Claude", "Share a draft from your phone or review a saved cloud answer.", "Udostępnij szkic z telefonu lub sprawdź zapisaną odpowiedź z chmury."]]],["2026-12-14", ["An easier way back", "Łatwiej wrócić"], [["One draft", "Jeden szkic", "Open your task or its email tools and resume the same local draft.", "Wróć do tego samego lokalnego szkicu z zadania lub z edytora maili."], ["Protect important work", "Czas na priorytety", "Autopilot protects a first step before small chores. Capture conversational tasks in Quick plan.", "Autopilot rezerwuje czas na ważny krok przed drobiazgami. Wpisz kilka spraw jednym zdaniem w Szybkim planie."], ["Find your way back", "Łatwy powrót", "Add a return shortcut in Habits. Try the optional four-week check in My progress.", "Dodaj skrót powrotu w Nawykach i wypróbuj czterotygodniowy pomiar w Moich postępach."]]],["2026-12-14", ["Autopilot and Claude", "Autopilot i Claude"], [["Autopilot", "Autopilot", "Choose up to three tasks that fit your day. Turn on a daily run if you want it to happen when you open the app.", "Zaplanuj do trzech zadań. Włącz codzienny start, żeby aplikacja robiła to po otwarciu."], ["Turn notes into work", "Z notatki do działania", "Separate actions, decisions and open questions. Save a summary, add tasks and prepare drafts together.", "Oddziel zadania od decyzji i pytań. Zapisz podsumowanie, dodaj zadania i przygotuj szkice jednym przyciskiem."], ["Claude on your phone", "Claude na telefonie", "A signed-in board can send a draft to a configured cloud routine. Wait for acceptance, then check Now for the reply.", "Na zalogowanej tablicy możesz wysłać szkic do skonfigurowanej chmury. Poczekaj na przyjęcie. Odpowiedź znajdziesz w Teraz."]]],["2026-12-14", ["Work inside a task", "Pracuj w zadaniu"], [["Work here", "Zrób tutaj", "Open a task in Now or Tasks. Build your draft, tick a list or use a saved note. Only you can mark it finished.", "Otwórz zadanie w Teraz lub w Zadaniach. Przygotuj szkic, odhacz listę lub skorzystaj z notatki. Ty decydujesz o zakończeniu."], ["Improve with Claude", "Dopracuj z Claude", "Ask for a separate suggestion. Review it before applying. Nothing is sent to the recipient.", "Poproś o osobną propozycję i sprawdź ją przed użyciem. Nic nie trafi do odbiorcy."], ["Time for you", "Czas dla Ciebie", "The suggested session adapts to your availability, energy and recent work.", "Długość sesji zależy od wolnego czasu, energii i ostatnich sesji."]]],["2026-12-14", ["Speak a plan", "Podyktuj plan"], [["Quick plan", "Szybki plan", "In Now or Notes, say “next task” between actions. Review times before adding. Drafts are never sent.", "W Teraz lub Notatkach powiedz „następne zadanie” między czynnościami. Sprawdź godziny. Szkice nie są wysyłane."], ["My progress", "Moje postępy", "Compare two full weeks of tasks and sessions in Now.", "Porównaj dwa okresy po 7 pełnych dni w widoku Teraz."], ["Test yourself", "Sprawdź się", "Use a study note to practise recall on this device.", "Powtarzaj materiał z notatki na tym urządzeniu."]]],['2026-12-14',['Plan the next two hours','Zaplanuj kolejne 2 godziny'],[
+const NEWS=[["2026-12-14", ["An easier start", "Łatwiejszy start"], [["One thing", "Jedna rzecz", "Open Now to start with one task. More reveals your tools. Full day restores the detailed view.", "W Teraz zacznij od jednego zadania. Więcej pokazuje narzędzia. Pełny widok przywraca szczegóły."], ["Flexible planning", "Elastyczny plan", "Open Autopilot to reschedule missed flexible tasks or prepare drafts while the app is open. Cloud review is optional.", "W Autopilocie włącz przesuwanie elastycznych zadań i przygotowanie szkiców przy otwartej aplikacji. Wysyłka do Claude jest opcjonalna."]]],["2026-12-14", ["One thing at a time", "Jedna rzecz naraz"], [["Drafts", "Szkice", "Autopilot can turn task notes into drafts on this device. Choose Prepare drafts from tasks.", "W Autopilocie wybierz Przygotuj szkice z zadań. Szkice zostają na urządzeniu."], ["One thing", "Jedna rzecz", "Hide the rest of the day and set a return reminder inside your draft.", "Ukryj resztę dnia i ustaw przypomnienie o powrocie w szkicu."], ["Claude", "Claude", "Share a draft from your phone or review a saved cloud answer.", "Udostępnij szkic z telefonu lub sprawdź zapisaną odpowiedź z chmury."]]],["2026-12-14", ["An easier way back", "Łatwiej wrócić"], [["One draft", "Jeden szkic", "Open your task or its email tools and resume the same local draft.", "Wróć do tego samego lokalnego szkicu z zadania lub z edytora maili."], ["Protect important work", "Czas na priorytety", "Autopilot protects a first step before small chores. Capture conversational tasks in Quick plan.", "Autopilot rezerwuje czas na ważny krok przed drobiazgami. Wpisz kilka spraw jednym zdaniem w Szybkim planie."], ["Find your way back", "Łatwy powrót", "Add a return shortcut in Habits. Try the optional four-week check in My progress.", "Dodaj skrót powrotu w Nawykach i wypróbuj czterotygodniowy pomiar w Moich postępach."]]],["2026-12-14", ["Autopilot and Claude", "Autopilot i Claude"], [["Autopilot", "Autopilot", "Choose up to three tasks that fit your day. Turn on a daily run if you want it to happen when you open the app.", "Zaplanuj do trzech zadań. Włącz codzienny start, żeby aplikacja robiła to po otwarciu."], ["Turn notes into work", "Z notatki do działania", "Separate actions, decisions and open questions. Save a summary, add tasks and prepare drafts together.", "Oddziel zadania od decyzji i pytań. Zapisz podsumowanie, dodaj zadania i przygotuj szkice jednym przyciskiem."], ["Claude on your phone", "Claude na telefonie", "A signed-in board can send a draft to a configured cloud routine. Wait for acceptance, then check Now for the reply.", "Na zalogowanej tablicy możesz wysłać szkic do skonfigurowanej chmury. Poczekaj na przyjęcie. Odpowiedź znajdziesz w Teraz."]]],["2026-12-14", ["Work inside a task", "Pracuj w zadaniu"], [["Work here", "Zrób tutaj", "Open a task in Now or Tasks. Build your draft, tick a list or use a saved note. Only you can mark it finished.", "Otwórz zadanie w Teraz lub w Zadaniach. Przygotuj szkic, odhacz listę lub skorzystaj z notatki. Ty decydujesz o zakończeniu."], ["Improve with Claude", "Dopracuj z Claude", "Ask for a separate suggestion. Review it before applying. Nothing is sent to the recipient.", "Poproś o osobną propozycję i sprawdź ją przed użyciem. Nic nie trafi do odbiorcy."], ["Time for you", "Czas dla Ciebie", "The suggested session adapts to your availability, energy and recent work.", "Długość sesji zależy od wolnego czasu, energii i ostatnich sesji."]]],["2026-12-14", ["Speak a plan", "Podyktuj plan"], [["Quick plan", "Szybki plan", "In Now or Notes, say “next task” between actions. Review times before adding. Drafts are never sent.", "W Teraz lub Notatkach powiedz „następne zadanie” między czynnościami. Sprawdź godziny. Szkice nie są wysyłane."], ["My progress", "Moje postępy", "Compare two full weeks of tasks and sessions in Now.", "Porównaj dwa okresy po 7 pełnych dni w widoku Teraz."], ["Test yourself", "Sprawdź się", "Use a study note to practise recall on this device.", "Powtarzaj materiał z notatki na tym urządzeniu."]]],['2026-12-14',['Plan the next two hours','Zaplanuj kolejne 2 godziny'],[
  ['Find a gap','Znajdź czas','Choose I have… in Now to fit up to three tasks around your calendar. Review before adding.','W widoku Teraz wybierz Ile czasu?, żeby dopasować do kalendarza do trzech zadań. Sprawdź plan przed dodaniem.'],
  ['Get a head start','Łatwiejszy początek','A session can prepare steps and email drafts on this device. You send each message yourself.','Sesja może przygotować kroki i szkice e-maili na tym urządzeniu. Każdą wiadomość wysyłasz sam.'],
  ['Continue on your phone','Kontynuuj na telefonie','Save steps to a task to share the checklist with devices on the same synced board. Notes stay local.','Zapisz kroki w zadaniu, żeby wrócić do nich na innym urządzeniu z tą samą synchronizowaną tablicą. Notatki zostają tutaj.']
