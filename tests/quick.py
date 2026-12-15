@@ -16,4 +16,4 @@ start = src.rfind('\n', 0, at) + 1
 code = head.replace('_T = _os.path.dirname(_os.path.abspath(__file__))', '_T = ' + repr(HERE)) + mk + src[start:]
 d = tempfile.mkdtemp(prefix='urboard-quick-')  # a fresh folder of its own, so no other .py file lying around gets imported
 f = os.path.join(d, 'run.py'); open(f, 'w', encoding='utf-8').write(code)
-sys.exit(subprocess.call([sys.executable, '-I', f], cwd=d))
+sys.exit(subprocess.call([sys.executable, '-I', '-X', 'utf8', '-u', f], cwd=d))

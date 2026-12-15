@@ -90,7 +90,7 @@ body = r"""
     pg = start(True); ev = pg.evaluate
     hh = ev("helpHtml()")
     check('v93d: How it works has Automate and work together, with Task rules and Import', 'Automatyzacja i praca razem' in hh and 'data-hlp="rules"' in hh and 'data-hlp="import"' in hh)
-    check('v93d: What is new leads with this release', 'const NEWS=[["2026-12-15", ["Rules, repeats and teamwork", "Reguły, powtarzanie i praca razem"]' in O93SRC)
+    check('v93d: What is new has this release', '["2026-12-15", ["Rules, repeats and teamwork", "Reguły, powtarzanie i praca razem"]' in O93SRC[O93SRC.index('const NEWS=['):O93SRC.index('const NEWS=[')+60000])
     ev('test93d.open()'); pg.wait_for_selector('#impT93')
     tx = pg.inner_text('#flow76')
     check('v93d PL: import is in Polish', 'Importuj zadania' in tx and 'Albo wklej zadania' in tx and 'Wybierz plik' in tx, tx[:300])

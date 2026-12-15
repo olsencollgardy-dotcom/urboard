@@ -2194,7 +2194,7 @@ with sync_playwright() as p:
     pkx.fill('#q', 'kolos z fizyki'); pkx.press('#q', 'Enter'); pkx.wait_for_timeout(300); pkx.fill('#q', 'posprzątać biurko'); pkx.press('#q', 'Enter'); pkx.wait_for_timeout(400)
     check('v51 an empty hour offers Pick for me', pkx.is_visible('#nowv [data-pick]'))
     pkx.click('#nowv [data-pick]'); pkx.wait_for_timeout(700)
-    check('v51 Pick for me puts an open task on now, and says which', pkx.get_attribute('#nowv [data-lock]', 'aria-label') == 'Lock in: kolos z fizyki' and 'kolos z fizyki' in pkx.inner_text('#nowv') and 'Now: kolos z fizyki' in pkx.inner_text('#toast'))
+    check('v51 Pick for me puts an open task on now, and says which', (pkx.get_attribute('#nowv [data-lock]', 'aria-label') if pkx.locator('#nowv [data-lock]').count() else None) == 'Lock in: kolos z fizyki' and 'kolos z fizyki' in pkx.inner_text('#nowv') and 'Now: kolos z fizyki' in pkx.inner_text('#toast'))
     check('v51 pick page no errors', not pkx.errs, '; '.join(pkx.errs))
     # your background: move it left–right / up–down, or let it slide with the tabs; Settings goes see-through while a slider is held
     bgx = mk(b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True), url=PAGE + '#today'); bgx.wait_for_timeout(400)
