@@ -27,6 +27,9 @@ TD = '2026-12-06'
 
 # Stand-in for the platform: db (collection/where/onSnapshot/doc.set/delete), sample.json and desktop.install
 MOCK = """
+// v97 folds a task's less used buttons under More: the older checks open it by themselves (window.__mo97.disconnect() stops that)
+window.__mo97 = new MutationObserver(() => document.querySelectorAll('details.more97:not([open])').forEach(d => { if (!d.__o97) { d.__o97 = 1; d.open = true } }));
+addEventListener('DOMContentLoaded', () => window.__mo97.observe(document.body, { subtree: true, childList: true }));
 // the seed data is dated TD (2026-12-06): pages see that day, at the real time of day (pages with Playwright's clock opt out)
 if (!window.__noShift) { const RD = Date, real = new RD(), OFF = new RD(2026, 11, 6, real.getHours(), real.getMinutes(), real.getSeconds(), real.getMilliseconds()) - real;
   if (OFF) { class D extends RD { constructor(...a) { a.length ? super(...a) : super(RD.now() + OFF) } static now() { return RD.now() + OFF } } window.Date = D } }
@@ -3287,6 +3290,30 @@ with sync_playwright() as p:
     lw.click('#lang'); check('landing downloads: the Your device tag switches language with the rest', 'Twoje urządzenie' in lw.inner_text('.get>li.you h3'))
     li = land(ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
     check('landing downloads: an iPhone gets iPhone first in the Phone row, not the Mac button', li.evaluate("document.querySelector('.get>li').dataset.os") == 'phone' and btn(li, '.get>li.you a[data-os]') == ['ios+', 'android-'])
+
+    # ---- v97: a task opens to where it goes and what to do now; the rest folds under More; Help me lists the helpers
+    t97 = page(390, 844, mobile=True, hash='#board'); t97.evaluate('window.__mo97.disconnect()'); t97.wait_for_timeout(200)
+    t97.locator('#v-board .rb').first.click(); t97.wait_for_timeout(400)
+    d97 = t97.locator('#v-board .det').first
+    check('v97 task: Now / Next / Waiting / Later and Start, Today, Help me show at once', d97.locator('.seg [data-v="later"]').is_visible() and d97.locator('.top97 [data-help97]').is_visible() and d97.locator('.top97 [data-ia="today"]').is_visible())
+    check('v97 task: the other buttons wait under More, and the open task fits a phone screen', not d97.locator('[data-ia="hide1"]').is_visible() and d97.bounding_box()['height'] < 420, str(d97.bounding_box()))
+    d97.locator('.more97 > summary').click(); t97.wait_for_timeout(200)
+    check('v97 task: More opens the rest', d97.locator('[data-ia="hide1"]').is_visible() and d97.locator('[data-edit]').is_visible())
+    t97.evaluate("render()"); t97.wait_for_timeout(200)
+    check('v97 task: More stays open when the board redraws', t97.locator('#v-board .det .more97').first.get_attribute('open') is not None)
+    t97.locator('#v-board .det [data-help97]').first.click(); t97.wait_for_selector('#flow76 [data-h97]')
+    hl = t97.inner_text('#flow76')
+    check('v97 Help me: one list of the helpers, each with a line on what it does', all(x in hl for x in ['Ask Claude', 'Break it down', 'Task handoff', 'Small steps']), hl[:300])
+    t97.locator('#flow76 [data-h97]', has_text='Break it down').click(); t97.wait_for_timeout(500)
+    check('v97 Help me: a row does what its button did (Break it down opens)', t97.locator('#sh[open]').count() == 1 and 'Help me' not in t97.inner_text('#sh'), t97.inner_text('#sh')[:200])
+    t97.keyboard.press('Escape'); t97.wait_for_timeout(300)
+    cmd('buy oat milk', t97); t97.wait_for_timeout(200)
+    bi = t97.locator('#v-board .rb', has_text='oat milk').first; bi.click(); t97.wait_for_timeout(300)
+    t97.locator('#v-board .det [data-help97]').first.click(); t97.wait_for_selector('#flow76 [data-h97]')
+    check('v97 Help me: on a thing to buy, Claude says where to get it and what to check', 'Where to get it' in t97.inner_text('#flow76'))
+    t97.keyboard.press('Escape'); t97.wait_for_timeout(200)
+    check('v97 task page no errors', not t97.errs, '; '.join(t97.errs))
+    t97.close()
     b.close()
 
 print('\nFAILED: ' + ', '.join(fails) if fails else '\nALL PASS')
