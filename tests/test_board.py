@@ -3355,6 +3355,11 @@ with sync_playwright() as p:
         check('v97 One thing: More stays open after a re-render, as a 3-across grid, without a second Energy', g97 == [True, 3, False], str(g97))
         t97.click('#nowv [data-more81]'); t97.wait_for_timeout(200)
     t97.click('#nowv [data-simple80]') if t97.locator('#nowv [data-simple80]').is_visible() else None
+    t97.evaluate("go('today')"); t97.wait_for_timeout(300)
+    rm = t97.evaluate("""(()=>{const v=document.getElementById('v-today'),room=parseFloat(getComputedStyle(v,'::after').height),m0=document.scrollingElement.scrollHeight;
+      v.classList.add('pgn');const m1=document.scrollingElement.scrollHeight;v.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[new Touch({identifier:1,target:v,clientX:100,clientY:300})]}));
+      return [room>=80,Math.abs(m1-m0)<=2,v.classList.contains('pgn')]})()""")
+    check('v97 phone: the room under the page is in the page, so a page out of the flow still ends above the tab bar; a stuck swipe layer goes at the next touch', rm == [True, True, False], str(rm))
     t97.evaluate("window.__fast97 = 0; go('board')"); t97.wait_for_timeout(400)
     rid = t97.evaluate("document.querySelector('#next .row [data-ck]').dataset.ck")
     t97.click(f'#next [data-ck="{rid}"]'); t97.wait_for_timeout(60)
