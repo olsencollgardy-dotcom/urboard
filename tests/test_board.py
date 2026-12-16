@@ -3328,6 +3328,16 @@ with sync_playwright() as p:
     check('v97 Now: One thing and Workspace are in More tools too; the energy row just says Energy until opened', t97.locator('#nowv .tools97 [data-simple80]').count() == 1 and t97.inner_text('#feelL') == 'Energy')
     t97.evaluate("go('habits'); document.querySelector('#v-habits .ins97').open = false"); t97.wait_for_timeout(400)
     check('v97 Habits: the five explainers sit under one Insights row', t97.locator('#v-habits .ins97 [data-min="cmp"]').count() == 1 and not t97.locator('#v-habits [data-min="rw"]').is_visible())
+    t97.evaluate("go('today')"); t97.wait_for_timeout(300)
+    t97.evaluate("document.querySelector('#nowv details[data-nsec=more]').open = true"); t97.wait_for_timeout(300)
+    bx = t97.evaluate("(()=>{const r=[...document.querySelectorAll('#nowv details[data-nsec=more] .blk [data-bx]')];return r.length?r[0].dataset.bx:null})()")
+    if bx:
+        t97.click(f'#nowv [data-bx="{bx}"]'); t97.wait_for_timeout(300)
+        t97.click(f'#nowv [data-tfoc="{bx}"]:not(.nfo)'); t97.wait_for_timeout(400)
+    check('v97 Today: a block\'s panel has Do it now, and it puts that block on Now', bx and t97.evaluate("document.querySelector('#nowv .blk [data-bx]')?.dataset.bx") == bx, str(bx))
+    t97.evaluate("document.querySelector('#nowv .tools97').open = true"); t97.wait_for_timeout(100); t97.click('#nowv [data-simple80]'); t97.wait_for_timeout(400)
+    check('v97 Today: in One thing the energy bar stays', t97.is_visible('#feelW'))
+    t97.click('#nowv [data-simple80]') if t97.locator('#nowv [data-simple80]').is_visible() else None
     check('v97 task page no errors', not t97.errs, '; '.join(t97.errs))
     t97.close()
     b.close()
