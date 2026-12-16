@@ -112,6 +112,10 @@ check(f'every UI string has Polish ({len(KEYS)} strings)', len(KEYS) > 250 and n
 
 with sync_playwright() as p:
     b = p.chromium.launch()
+    _nc97 = b.new_context
+    def _ctx97(*a, **k):
+        c = _nc97(*a, **k); c.add_init_script(OPEN97); return c
+    b.new_context = _ctx97  # every test page opens v97's More folds by itself
     def page(vw=1180, vh=900, scheme='light', hash='', mobile=False, mock=True, clock=False, at=None):
         c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile)
         x = c.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
@@ -2781,6 +2785,7 @@ with sync_playwright() as p:
         cx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='Europe/Warsaw')
         x = cx.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
         x.clock.install(time=_dt8.datetime(2026, 12, day, hh, mm, tzinfo=_W8)); x.add_init_script('window.__noShift = 1')
+        x.add_init_script(OPEN97)
         x.add_init_script(MOCK.replace(_m8, _m8 + ', ' + json.dumps({'id': 'settings', **settings})) if settings else MOCK)
         x.goto(PAGE + '#today'); x.bring_to_front(); x.wait_for_timeout(800); return x
     ST = lambda x: x.evaluate("window.__cols.meta.get('settings') || {}")
@@ -3316,6 +3321,10 @@ with sync_playwright() as p:
     t97.locator('#v-board .det [data-help97]').first.click(); t97.wait_for_selector('#flow76 [data-h97]')
     check('v97 Help me: on a thing to buy, Claude says where to get it and what to check', 'Where to get it' in t97.inner_text('#flow76'))
     t97.keyboard.press('Escape'); t97.wait_for_timeout(200)
+    t97.evaluate("go('today')"); t97.wait_for_timeout(400)
+    check('v97 Now: Quick plan, Autopilot and My progress wait under More tools', t97.locator('#nowv .tools97').count() == 1 and not t97.locator('#nowv [data-pilot78]').is_visible())
+    t97.locator('#nowv .tools97 > summary').click(); t97.wait_for_timeout(200)
+    check('v97 Now: More tools opens them', t97.locator('#nowv [data-pilot78]').is_visible() and t97.locator('#nowv [data-stats76]').is_visible())
     check('v97 task page no errors', not t97.errs, '; '.join(t97.errs))
     t97.close()
     b.close()
