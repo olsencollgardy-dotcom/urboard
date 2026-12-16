@@ -90,7 +90,7 @@ body = r"""
     pg.evaluate("go('board')"); pg.wait_for_timeout(300)
     check('v94 polish: on a phone every card on Tasks shares one left edge', len(set(ev("[...document.querySelectorAll('#v-board .card')].filter(c=>c.offsetHeight).map(c=>getComputedStyle(c).paddingLeft)"))) == 1)
     pg.evaluate("go('today')"); pg.wait_for_timeout(300)
-    check('v94 polish: Workspace and One thing share a row on a phone', abs(ev("document.querySelector('#nowv>.ubWork').getBoundingClientRect().top-document.querySelector('#nowv>.mode80').getBoundingClientRect().top")) < 12)
+    check('v94 polish: Workspace and One thing share a row on a phone (v97: inside More tools)', abs(ev("document.querySelector('#nowv .one97 .ubWork').getBoundingClientRect().top-document.querySelector('#nowv .one97 [data-simple80]').getBoundingClientRect().top")) < 12)
     c = ev("(()=>{const m=s=>s.match(/[\\d.]+/g).map(Number),L=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};const d=m(getComputedStyle(document.querySelector('#sub')).color),bg=[242,242,247],a=d[3]??1,f=[0,1,2].map(i=>d[i]*a+bg[i]*(1-a));return (L(bg)+.05)/(L(f)+.05)})()")
     check('v94 polish: grey secondary text reads at 4.5:1 or more on the light page', c >= 4.5, str(c))
     assert not pg.errs, pg.errs
