@@ -8843,8 +8843,8 @@ function renderNow(){
     ${eAll.length?`<div class="alld">${eAll.map(e=>`<span class="chip" data-ev="${esc(e.id)}" role="button" tabindex="0">${esc(e.t)}</span>`).join('')}</div>`:''}
     ${backShown()&&!first?nowPrompt():''}
     ${slSoon()?slNowRow():''}${eNow.map(evrow).join('')}${top.map(b=>blk(b,B,0,true)).join('')}${carry?ubContinue(carry):!top.length&&!eNow.length?`<p class="free">${t('Nothing for this hour. Pick something from Free time or take a break.')}</p>${pickFor()?`<div class="go1"><button type="button" class="pill blue" data-pick="1">${ic('spark')}${t('Pick for me')}</button></div>`:''}`:''}
-    ${first?primary79(first)+mvNudge(first,td)+(backShown()?nowPrompt(first):''):carry?workLink77(byId(carry.id)):''}
-    ${modes80(first)}${ping79()}<span hidden class="end80"></span>${tools97(first?ubWork(first):carry?ubWork({kind:'task',ref:carry.id}):'')}${ubGarden()}
+    ${first?primary79(first)+mvNudge(first,td)+(backShown()?nowPrompt(first):'')+ubWork(first):carry?workLink77(byId(carry.id))+ubWork({kind:'task',ref:carry.id}):''}
+    ${modes80(first)}${ping79()}<span hidden class="end80"></span>${tools97('')}${ubGarden()}
     ${backShown()?'':nowPrompt()}
     ${nsec('more',t('More for now'),rest.length,rest.map(b=>blk(b,B,1)).join(''))}
     ${nsec('late',t('Missed today'),lateR.length,lateR.map(b=>blk(b,B,1)).join(''))}
@@ -9377,7 +9377,7 @@ const PRUN=new Set();let PQ=0;
 async function prepAI(i){if(!SAM||PRUN.has(i.id))return false;PRUN.add(i.id);const{prep:_p,...base}=byId(i.id)||i,at0=new Date().toISOString();put('items',i.id,{...base,prep:{st:'run',at:at0,dev:SY.dev||''}});
   try{const r=await SAM.json(`You help Frank get a task started, so the rest is easy. Frank is a 1st-year IT and data engineering student in Poznań, Poland. Today is ${iso(T())}. Write in ${LNAME()}, except that a letter, email or message is written in the language it has to be sent in (Polish to Polish offices and companies).
 Task: ${base.t||kw(base)}${base.step?`\nNext step he noted: ${base.step}`:''}${base.note?`\nNote: ${base.note}`:''}${okd(base.d)?`\nDate: ${base.d}${base.lane==='wait'?' (check back then)':''}`:''}${base.lane==='wait'&&okd(base.since)?`\nWaiting since: ${base.since}`:''}
-Do the first real chunk of the work, whichever fits:
+${kindOf(base)==='buy'?'This is on his shopping list: kind "research": where to get it (kinds of shops or sites, in Poland), what to check before buying, and a rough fair price only if you are sure.\n':kindOf(base)==='res'?'This is on his research list: kind "research".\n':''}Do the first real chunk of the work, whichever fits:
 - an email, letter, complaint, request or message → kind "draft": the full text, ready to check and send, with [brackets] only for facts you don't have;
 - studying, an exam or homework → kind "plan": a plan for a first 25-minute session, what to do first, and what to do after;
 - something to find out or decide → kind "research": what to look up, which kinds of sources, and what to compare; no links or facts you aren't sure of;
