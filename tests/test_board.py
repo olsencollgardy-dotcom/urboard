@@ -26,10 +26,12 @@ SEED = {'items': items, 'rhythms': rhythms, 'plan': [], 'meta': [{'id': 'bridge'
 TD = '2026-12-06'
 
 # Stand-in for the platform: db (collection/where/onSnapshot/doc.set/delete), sample.json and desktop.install
-MOCK = """
+OPEN97 = """
 // v97 folds a task's less used buttons under More: the older checks open it by themselves (window.__mo97.disconnect() stops that)
 window.__mo97 = new MutationObserver(() => document.querySelectorAll('details.more97:not([open])').forEach(d => { if (!d.__o97) { d.__o97 = 1; d.open = true } }));
 addEventListener('DOMContentLoaded', () => window.__mo97.observe(document.body, { subtree: true, childList: true }));
+"""
+MOCK = """
 // the seed data is dated TD (2026-12-06): pages see that day, at the real time of day (pages with Playwright's clock opt out)
 if (!window.__noShift) { const RD = Date, real = new RD(), OFF = new RD(2026, 11, 6, real.getHours(), real.getMinutes(), real.getSeconds(), real.getMilliseconds()) - real;
   if (OFF) { class D extends RD { constructor(...a) { a.length ? super(...a) : super(RD.now() + OFF) } static now() { return RD.now() + OFF } } window.Date = D } }
@@ -114,6 +116,7 @@ with sync_playwright() as p:
         c = b.new_context(viewport={'width': vw, 'height': vh}, color_scheme=scheme, is_mobile=mobile, has_touch=mobile)
         x = c.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
         if clock: x.clock.install(time=at or __import__('datetime').datetime.now().strftime(TD + 'T%H:%M:%S')); x.add_init_script('window.__noShift = 1')
+        x.add_init_script(OPEN97)
         if mock: x.add_init_script(MOCK)
         x.goto(PAGE + hash); x.wait_for_timeout(450); return x
     pg = page()
@@ -1351,6 +1354,7 @@ with sync_playwright() as p:
     # ---- v29: conflict copies, daily history and space, clips/backgrounds through the cloud, the old database, AI outside Claude, own copies
     def mk(ctx, *scripts, url=PAGE):
         x = ctx.new_page(); x.errs = []; x.on('pageerror', lambda e: x.errs.append(str(e)))
+        x.add_init_script(OPEN97)
         for sc in scripts: x.add_init_script(sc)
         x.goto(url); x.wait_for_timeout(600); return x
     c29 = b.new_context(viewport={'width': 1366, 'height': 860})

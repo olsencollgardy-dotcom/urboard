@@ -93,8 +93,8 @@ body = r"""
     pg.mouse.click(c[0], c[1]); pg.wait_for_selector('#sh [name="at"]')
     check('v95: a tap on an empty time in a day opens a new event on that day at that time', pg.input_value('#sh [name="at"]') == '15:00' and ev("document.querySelector('#sh [name=\"d\"]')?.value") == D[2], pg.input_value('#sh [name="at"]') + ' ' + str(ev("document.querySelector('#sh [name=\"d\"]')?.value")))
     pg.keyboard.press('Escape'); pg.wait_for_timeout(350)
-    ev("document.querySelector('#cday .tls95').scrollTop=300"); pg.click(f'#cday .dhd95[data-cd="{D[1]}"]'); pg.wait_for_timeout(250)
-    check('v95: the box keeps its place when the calendar redraws', abs(ev("document.querySelector('#cday .tls95').scrollTop") - 300) < 2)
+    ev("document.querySelector('#cday .tls95').scrollTop=200"); pg.click(f'#cday .dhd95[data-cd="{D[1]}"]'); pg.wait_for_timeout(250)
+    check('v95: the box keeps its place when the calendar redraws', abs(ev("document.querySelector('#cday .tls95').scrollTop") - 200) < 2, str(ev("[document.querySelector('#cday .tls95').scrollTop, document.querySelector('#cday .tls95').scrollHeight, document.querySelector('#cday .tls95').clientHeight]")))
     check('v95: a tap on a day in the header picks that day, and the 3 days stay where they are', pg.get_attribute(f'#cday .dhd95[data-cd="{D[1]}"]', 'aria-pressed') == 'true' and pg.get_attribute('#cday .dhd95', 'data-cd') == D[0])
     # the tray: tasks with no time yet
     check('v95 tray: tasks with no time yet sit above the grid; one already timed today is not there', pg.locator('#cday .tray95 [data-tr95="x2"]').count() == 1 and pg.locator('#cday .tray95 [data-tr95="x1"]').count() == 0)
