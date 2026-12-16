@@ -869,8 +869,10 @@ with sync_playwright() as p:
     except Exception: pass
     check('clip: an old light copy with sound → says how to get clean sound back', 'lighter copy' in lv.inner_text('#toast'), lv.inner_text('#toast'))
     lvs = lv.evaluate("(() => { const v = document.querySelector('#clip video'); return [v.loop, v.muted, v.paused] })()")
-    lv.mouse.click(5, 5); lv.wait_for_timeout(3200); lt = lv.evaluate("(() => { const v = document.querySelector('#clip video'); return [v.currentTime, v.paused] })()")
-    check('clip: an old copy loops by reloading (no seek in a file without an index) and keeps playing', lvs[0] is False and not lt[1] and lt[0] < 1.6, f'{lvs} {lt}')
+    lv.mouse.click(5, 5)
+    # watch it for 3.2 s: at its end it starts again from 0 (a reload), whatever moment of the loop it is at when we look
+    lt = lv.evaluate("new Promise(ok => { const v = document.querySelector('#clip video'), ts = []; const id = setInterval(() => ts.push(v.currentTime), 100); setTimeout(() => { clearInterval(id); ok([ts.some((x, i) => i && x < ts[i - 1] - .3), v.paused, ts.slice(-1)[0]]) }, 3200) })")
+    check('clip: an old copy loops by reloading (no seek in a file without an index) and keeps playing', lvs[0] is False and lt[0] and not lt[1] and lt[2] > 0, f'{lvs} {lt}')
     lv.click('#viewB'); lv.wait_for_timeout(150); lv.click('#setD [data-stab="media"]')
     check('clip: View keeps saying it is a re-recorded copy until the original is picked', 're-recorded copy' in lv.inner_text('#setD'))
     lv.set_input_files('#clipF', _F + '/bigsnd.webm'); lv.wait_for_timeout(500)
