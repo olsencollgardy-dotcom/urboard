@@ -2221,7 +2221,9 @@ with sync_playwright() as p:
     check('v51 background: placement controls under Darken, centred at first', bgx.locator('#setD [data-set="bgPan"]').count() == 2 and bgx.is_visible('#setD [data-setr="bgX"]') and bgx.is_visible('#setD [data-setr="bgY"]') and opos() == '50% 50%')
     bgx.evaluate("(()=>{const r=document.querySelector('#setD [data-setr=\"bgX\"]');r.value='0';r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))})()"); bgx.wait_for_timeout(200)
     check('v51 background: Left – right moves the picture', opos() == '0% 50%')
-    bgx.evaluate("document.querySelector('#setD [data-setr=\"bgY\"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}))"); bgx.wait_for_timeout(50)
+    nop = bgx.evaluate("(()=>{const r=document.querySelector('#setD [data-setr=\"bgY\"]');r.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));const a=setD.classList.contains('ubpeek');r.value='10';r.dispatchEvent(new Event('input',{bubbles:true}));dispatchEvent(new PointerEvent('pointercancel',{pointerType:'touch'}));return [a,r.value,setD.classList.contains('ubpeek')]})()"); bgx.wait_for_timeout(100)
+    check('v97 background: a finger that scrolls past a slider neither hides Settings nor moves it', nop == [False, '50', False] and opos() == '0% 50%', str(nop) + ' ' + opos())
+    bgx.evaluate("(()=>{const r=document.querySelector('#setD [data-setr=\"bgY\"]');r.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));r.value='50';r.dispatchEvent(new Event('input',{bubbles:true}))})()"); bgx.wait_for_timeout(50)
     peek = bgx.evaluate("setD.classList.contains('ubpeek') && document.querySelector('#setD [data-setr=\"bgY\"]').closest('label').classList.contains('ubk')"); bgx.evaluate("dispatchEvent(new PointerEvent('pointerup'))"); bgx.wait_for_timeout(50)
     check('v51 background: Settings goes see-through while a slider is held, and back after', peek and not bgx.evaluate("setD.classList.contains('ubpeek')"))
     bgx.click('#setD [data-set="bgPan"][data-v="tabs"]'); bgx.wait_for_timeout(300)
@@ -2683,6 +2685,7 @@ with sync_playwright() as p:
     ad.click('#setD [data-mtask="g2"]'); ad.wait_for_timeout(300)
     tk = [v for k, v in ad.evaluate("[...window.__cols.items]") if 'Wyślij potwierdzenie' in v.get('t', '')]
     check('v42 Gmail: + makes it a task (sorted by itself) and takes it off the list', len(tk) == 1 and tk[0]['cat'] == 'school' and ad.evaluate("window.__cols.mail.get('g2').done") == 1 and ad.locator('#setD .mrow').count() == 2, str(tk))
+    check('v97 Gmail: the task keeps that email, so Now opens it in one tap', bool(tk) and tk[0].get('mu97') == ad.evaluate("window.__cols.mail.get('g2').url") and ad.evaluate("o => link97(o)?.k", tk[0]) == 'mail', str(tk[0].get('mu97') if tk else None))
     ad.click('#setD [data-mdone="g1"]'); ad.wait_for_timeout(200)
     check('v42 Gmail: ✓ marks it done', ad.locator('#setD .mrow').count() == 1)
     ad.evaluate("window.__open = null; window.open = (u) => { window.__open = u }"); ad.click('#setD #mailGo'); ad.wait_for_timeout(250)
@@ -3338,6 +3341,14 @@ with sync_playwright() as p:
     check('v97 Today: a block\'s panel has Do it now, and it puts that block on Now', bx and t97.evaluate("document.querySelector('#nowv .blk [data-bx]')?.dataset.bx") == bx, str(bx))
     t97.evaluate("document.querySelector('#nowv .tools97').open = true"); t97.wait_for_timeout(100); t97.click('#nowv [data-simple80]'); t97.wait_for_timeout(400)
     check('v97 Today: in One thing the energy bar stays', t97.is_visible('#feelW'))
+    lk = t97.evaluate("""(()=>{const f=o=>{const k=link97({id:'x',lane:'next',...o});return k&&[k.k,k.q||k.u]};return [
+      f({t:'Bus pass #1: refund (12 zl)',step:'Find the confirmation.'}),
+      f({t:'Reply to the landlord',mu97:'https://mail.google.com/mail/u/0/#inbox/abc'}),
+      f({t:'Read the brief',note:'see https://example.com/brief.pdf.'}),
+      f({t:'Zadzwoń do serwisu 600 100 200'}),
+      f({t:'Water the plants'})]})()""")
+    check('v97 link: a confirmation task searches Gmail, a task from an email opens that email, a link or a number opens, a plain task has none',
+          lk[1:] == [['mail', 'https://mail.google.com/mail/u/0/#inbox/abc'], ['link', 'https://example.com/brief.pdf'], ['tel', 'tel:600100200'], None] and lk[0] == ['search', 'Bus (pass OR refund)'], str(lk))
     if t97.locator('#nowv [data-more81]').count():
         t97.click('#nowv [data-more81]'); t97.wait_for_timeout(250); t97.evaluate('render()'); t97.wait_for_timeout(250)
         g97 = t97.evaluate("(()=>{const t=document.querySelector('#nowv .tray81'),l=t&&t.querySelector('.list95');return [!!t&&!t.hidden,l?getComputedStyle(l).gridTemplateColumns.split(' ').length:0,[...(t?t.querySelectorAll('.row95'):[])].some(r=>/Energ/.test(r.textContent))]})()")
