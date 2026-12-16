@@ -1,0 +1,3 @@
+# This branch (gh-pages) is only the Claude sign-in page for GitHub Pages. Netlify never builds it.
+[build]
+  ignore = "exit 0"

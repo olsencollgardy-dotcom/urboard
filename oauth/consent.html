@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>UrBoard · Claude</title>
+<link rel="icon" href="../icon-192.png">
+<!-- The one page of the UrBoard connector that a person sees: Claude sends you here once to sign in and allow it.
+     Supabase Auth (OAuth 2.1 server) builds this address from the Site URL + /oauth/consent.html and adds ?authorization_id=…
+     Only the publishable key is here. supabase-2.120.0.js is @supabase/supabase-js (MIT), kept here so the page needs no CDN. -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f2,#000);--card:light-dark(#fff,#151113);--ink:light-dark(#1d1416,#f6eef0);--dim:light-dark(#6a5a5d,#ab9da0);
+  --line:light-dark(rgba(50,12,20,.13),rgba(255,230,235,.13));--red:light-dark(#d81e47,#ff375f);--font:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-text-size-adjust:100%}
+main{max-width:430px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 20px calc(36px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+h1{font-size:28px;line-height:1.15;margin:6px 0 0;letter-spacing:-.01em}
+p{margin:0;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{display:flex;gap:10px;align-items:flex-start}
+li svg{flex:none;margin-top:3px}
+label{display:grid;gap:6px;font-size:14px;color:var(--dim)}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;width:100%}
+input:focus{border-color:var(--red)}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:13px 18px;cursor:pointer;transition:transform .15s ease,opacity .15s ease}
+button:active{transform:scale(.97)}
+button[disabled]{opacity:.55;pointer-events:none}
+.go{background:var(--red);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px}.row button{flex:1}
+.who{font-size:14px;color:var(--dim)}
+.link{background:none;border:0;padding:0;color:var(--red);font-weight:500;font-size:inherit}
+.err{color:var(--red);font-size:14px;min-height:1.3em}
+.spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--red);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.in{animation:in .22s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.in{animation:none}.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+<main id="m" aria-live="polite"></main>
+<script src="supabase-2.120.0.js"></script>
+<script>
+(() => {
+  const SB_URL = 'https://uvevyzrievrevwnlbnws.supabase.co', SB_KEY = 'sb_publishable_wmtudFsVgbutKNxP-5KxlA_Pn8H0_-w';
+  const PL = /^pl\b/i.test(navigator.language || '');
+  document.documentElement.lang = PL ? 'pl' : 'en';
+  const T = (en, pl, v = {}) => (PL ? pl : en).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  const m = document.getElementById('m');
+  const id = new URLSearchParams(location.search).get('authorization_id');
+  let sb = null;
+  try { sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'urboard.oauth' } }); } catch (_) {}
+
+  // tiny DOM helper: text always goes in as text, never as HTML
+  const h = (tag, props = {}, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (k === 'cls') e.className = v;
+      else e.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return e;
+  };
+  // the app icon: three rings (red leads)
+  const rings = () => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('width', '30'); s.setAttribute('height', '30'); s.setAttribute('viewBox', '0 0 30 30'); s.setAttribute('aria-hidden', 'true');
+    [[13, '#ff375f', .78], [9, '#30d158', .62], [5, '#0a84ff', .5]].forEach(([r, c, f]) => {
+      for (const [col, dash] of [[c + '33', null], [c, f]]) {
+        const k = document.createElementNS(s.namespaceURI, 'circle');
+        k.setAttribute('cx', '15'); k.setAttribute('cy', '15'); k.setAttribute('r', r); k.setAttribute('fill', 'none');
+        k.setAttribute('stroke', col); k.setAttribute('stroke-width', '3'); k.setAttribute('stroke-linecap', 'round');
+        if (dash) { const L = 2 * Math.PI * r; k.setAttribute('stroke-dasharray', `${L * dash} ${L}`); k.setAttribute('transform', 'rotate(-90 15 15)'); }
+        s.append(k);
+      }
+    });
+    return s;
+  };
+  const tick = () => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('width', '18'); s.setAttribute('height', '18'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS(s.namespaceURI, 'path');
+    p.setAttribute('d', 'M5 12.5l4.2 4.2L19 7'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'var(--red)'); p.setAttribute('stroke-width', '2.4'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+    s.append(p); return s;
+  };
+  const show = (...kids) => { m.replaceChildren(h('div', { cls: 'brand' }, rings(), 'UrBoard'), ...kids); m.querySelectorAll('h1,.card,p,.row').forEach((x) => x.classList.add('in')); };
+  const busy = (msg) => show(h('h1', {}, T('Connect UrBoard to Claude', 'Połącz UrBoard z Claude')), h('div', { cls: 'row' }, h('div', { cls: 'spin', role: 'progressbar', 'aria-label': msg })), h('p', {}, msg));
+  const fail = (msg) => show(h('h1', {}, T("That didn't work", 'Nie udało się')), h('p', {}, msg));
+  const expired = () => fail(T('This link has expired or was already used. Go back to Claude and press Connect again.', 'Ten link wygasł albo był już użyty. Wróć do Claude i naciśnij Connect jeszcze raz.'));
+  const back = (url, ok) => { busy(ok ? T('Connected. Going back to Claude…', 'Połączono. Wracam do Claude…') : T('Not connected. Going back to Claude…', 'Nie połączono. Wracam do Claude…')); setTimeout(() => location.replace(url), 500); };
+
+  function signIn(note) {
+    const err = h('div', { cls: 'err', role: 'alert' }, note || '');
+    const email = h('input', { type: 'email', autocomplete: 'username', required: '', inputmode: 'email', autocapitalize: 'off', spellcheck: 'false' });
+    const pass = h('input', { type: 'password', autocomplete: 'current-password', required: '' });
+    const go = h('button', { cls: 'go', type: 'submit' }, T('Sign in', 'Zaloguj'));
+    const form = h('form', { cls: 'card', onsubmit: async (e) => {
+      e.preventDefault(); err.textContent = ''; go.disabled = true;
+      const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pass.value });
+      go.disabled = false;
+      if (error) { err.textContent = error.status === 400 ? T('Wrong email or password.', 'Zły e-mail albo hasło.') : T('Couldn’t sign in: {m}', 'Nie udało się zalogować: {m}', { m: error.message }); return; }
+      consent();
+    } },
+      h('label', {}, T('Email', 'E-mail'), email), h('label', {}, T('Password', 'Hasło'), pass), err, go);
+    show(h('h1', {}, T('Sign in to UrBoard', 'Zaloguj się do UrBoard')),
+      h('p', {}, T('Use the same email and password as in the UrBoard app. This is only to let Claude use your board.', 'Ten sam e-mail i hasło co w apce UrBoard. To tylko po to, żeby Claude mógł korzystać z Twojej tablicy.')),
+      form,
+      h('p', { cls: 'who' }, T('Forgot the password? Change it in the UrBoard app: Settings › Sync.', 'Nie pamiętasz hasła? Zmienisz je w apce UrBoard: Ustawienia › Synchronizacja.')));
+    setTimeout(() => email.focus(), 50);
+  }
+
+  function ask(d) {
+    const who = (d.user && d.user.email) || '';
+    const client = (d.client && d.client.name) || 'Claude';
+    const err = h('div', { cls: 'err', role: 'alert' });
+    const allow = h('button', { cls: 'go', type: 'button' }, T('Allow', 'Zezwól'));
+    const deny = h('button', { cls: 'ghost', type: 'button' }, T('Not now', 'Nie teraz'));
+    const act = async (yes) => {
+      allow.disabled = deny.disabled = true; err.textContent = '';
+      const r = yes ? await sb.auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true }) : await sb.auth.oauth.denyAuthorization(id, { skipBrowserRedirect: true });
+      if (r.error || !r.data || !r.data.redirect_url) { allow.disabled = deny.disabled = false; err.textContent = T('Something went wrong: {m}', 'Coś poszło nie tak: {m}', { m: (r.error && r.error.message) || '?' }); return; }
+      back(r.data.redirect_url, yes);
+    };
+    allow.addEventListener('click', () => act(true)); deny.addEventListener('click', () => act(false));
+    const can = [
+      T('See your tasks, plan, notes and calendar', 'Widzi Twoje zadania, plan, notatki i kalendarz'),
+      T('Add and change tasks, notes and events', 'Dodaje i zmienia zadania, notatki i wydarzenia'),
+      T('Never deletes anything', 'Niczego nie usuwa'),
+    ];
+    show(h('h1', {}, T('Let {c} use your UrBoard?', 'Pozwolić, żeby {c} korzystał z Twojego UrBoard?', { c: client })),
+      h('div', { cls: 'card' }, h('ul', {}, can.map((x) => h('li', {}, tick(), h('span', {}, x))))),
+      h('p', {}, T('Then you can ask about your board, or change it, from the Claude app on your phone or PC, by typing or by voice.', 'Potem możesz pytać o tablicę albo ją zmieniać z aplikacji Claude na telefonie lub PC, pisząc albo głosem.')),
+      err,
+      h('div', { cls: 'row' }, deny, allow),
+      h('p', { cls: 'who' }, T('Signed in as {e}. ', 'Zalogowano jako {e}. ', { e: who }),
+        h('button', { cls: 'link', type: 'button', onclick: async () => { await sb.auth.signOut(); signIn(); } }, T('Not you?', 'To nie Ty?'))));
+  }
+
+  async function consent() {
+    busy(T('Checking…', 'Sprawdzam…'));
+    const { data, error } = await sb.auth.oauth.getAuthorizationDetails(id);
+    if (error) {
+      const s = error.status || 0;
+      if (s === 401 || s === 403 && /auth|jwt|session/i.test(error.message || '')) { await sb.auth.signOut().catch(() => {}); return signIn(T('Please sign in again.', 'Zaloguj się jeszcze raz.')); }
+      if (s === 404 || s === 400 || s === 410) return expired();
+      return fail(T('Something went wrong: {m}', 'Coś poszło nie tak: {m}', { m: error.message || s }));
+    }
+    if (data && !data.authorization_id && data.redirect_url) return back(data.redirect_url, true); // allowed before: straight back
+    ask(data || {});
+  }
+
+  async function start() {
+    if (!id) return show(h('h1', {}, T('Connect UrBoard to Claude', 'Połącz UrBoard z Claude')),
+      h('p', {}, T('This page opens by itself when you connect UrBoard in Claude: Settings › Connectors › UrBoard › Connect.', 'Ta strona otwiera się sama, gdy łączysz UrBoard w Claude: Settings › Connectors › UrBoard › Connect.')));
+    if (!sb) return fail(T('The page didn’t load fully. Check the connection and reload.', 'Strona nie wczytała się do końca. Sprawdź internet i odśwież.'));
+    busy(T('Checking…', 'Sprawdzam…'));
+    const { data } = await sb.auth.getSession();
+    if (!data || !data.session) return signIn();
+    consent();
+  }
+  start().catch((e) => fail(String(e && e.message || e)));
+})();
+</script>
+</body>
+</html>
