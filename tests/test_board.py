@@ -2678,7 +2678,7 @@ with sync_playwright() as p:
     # the corner clip and background say which file they are; no grey play picture between loops
     check('v42 clip: a see-through poster on the clip and background videos (no grey play button between loops)', 'poster="${NOPOST}"' in SRC and SRC.count('poster="${NOPOST}"') == 2)
     # rhythm editor: icons and colours as pictures, not words
-    fz.evaluate("location.hash = 'habits'"); fz.wait_for_timeout(250); fz.click('#addR'); fz.wait_for_timeout(200)
+    fz.evaluate("location.hash = 'habits'"); fz.wait_for_timeout(250); fz.click('#addR'); fz.wait_for_timeout(200); fz.click('#own95'); fz.wait_for_timeout(200)  # v95: + Add opens the gallery first
     check('v37 rhythms: the icon is picked from pictures, not names like “sigma”', fz.locator('#sh [data-pk="icon"] [data-pv] svg').count() >= 20 and fz.locator('#sh select[name="icon"]').count() == 0)
     check('v37 rhythms: the colour is picked from swatches', fz.locator('#sh [data-pk="col"] [data-pv] i').count() == 10)
     fz.fill('#sh input[name="name"]', 'gitara'); fz.press('#sh input[name="name"]', 'Tab'); fz.click('#sh [data-pk="icon"] [data-pv="note"]'); fz.click('#sh [data-pk="col"] [data-pv="purple"]'); fz.wait_for_timeout(150)
