@@ -3338,6 +3338,11 @@ with sync_playwright() as p:
     check('v97 Today: a block\'s panel has Do it now, and it puts that block on Now', bx and t97.evaluate("document.querySelector('#nowv .blk [data-bx]')?.dataset.bx") == bx, str(bx))
     t97.evaluate("document.querySelector('#nowv .tools97').open = true"); t97.wait_for_timeout(100); t97.click('#nowv [data-simple80]'); t97.wait_for_timeout(400)
     check('v97 Today: in One thing the energy bar stays', t97.is_visible('#feelW'))
+    if t97.locator('#nowv [data-more81]').count():
+        t97.click('#nowv [data-more81]'); t97.wait_for_timeout(250); t97.evaluate('render()'); t97.wait_for_timeout(250)
+        g97 = t97.evaluate("(()=>{const t=document.querySelector('#nowv .tray81'),l=t&&t.querySelector('.list95');return [!!t&&!t.hidden,l?getComputedStyle(l).gridTemplateColumns.split(' ').length:0,[...(t?t.querySelectorAll('.row95'):[])].some(r=>/Energ/.test(r.textContent))]})()")
+        check('v97 One thing: More stays open after a re-render, as a 3-across grid, without a second Energy', g97 == [True, 3, False], str(g97))
+        t97.click('#nowv [data-more81]'); t97.wait_for_timeout(200)
     t97.click('#nowv [data-simple80]') if t97.locator('#nowv [data-simple80]').is_visible() else None
     t97.evaluate("window.__fast97 = 0; go('board')"); t97.wait_for_timeout(400)
     rid = t97.evaluate("document.querySelector('#next .row [data-ck]').dataset.ck")
