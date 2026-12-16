@@ -294,7 +294,7 @@ h1{font-size:34px;line-height:1.08;font-weight:700;letter-spacing:-.022em;margin
 .ck::before{content:"";width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--dim2);transition:background-color .2s}
 .ck:hover::before{box-shadow:inset 0 0 0 2px var(--green)}.fin .ck::before{background:var(--green);box-shadow:none}
 .fin .kw{color:var(--dim);text-decoration:line-through}
-.det{padding:0 0 14px 44px;display:grid;gap:10px}#bar89 .lnk[data-shl95]{margin-left:0!important}.ins97{margin:4px 0}.ins97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 4px;font-size:17px;font-weight:700}.ins97>summary::-webkit-details-marker{display:none}.ins97>summary::after{content:"";width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin-left:auto;transition:transform .2s ease}.ins97[open]>summary::after{transform:rotate(225deg)}.tools76.mode80:not(:has(*)),[data-bar80]:not(:has(*)){display:none!important}.tools97>summary{margin-top:2px}#v-habits .two:has(>[data-min=bad])>div:not(.card){order:-1}.more97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--dim)}.more97>summary::-webkit-details-marker{display:none}.more97>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}.more97[open]>summary::after{transform:rotate(225deg) translateY(-2px)}.mb97{display:grid;gap:10px;padding-top:4px}.top97 [data-help97] svg{width:16px;height:16px}.det p{margin:0;font-size:15px}
+.det{padding:0 0 14px 44px;display:grid;gap:10px}.ck.tick97::before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/62% no-repeat;box-shadow:none;animation:tick97 .24s cubic-bezier(.3,1.5,.5,1)}@keyframes tick97{from{transform:scale(.7)}to{transform:scale(1)}}#bar89 .lnk[data-shl95]{margin-left:0!important}.ins97{margin:4px 0}.ins97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 4px;font-size:17px;font-weight:700}.ins97>summary::-webkit-details-marker{display:none}.ins97>summary::after{content:"";width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin-left:auto;transition:transform .2s ease}.ins97[open]>summary::after{transform:rotate(225deg)}.tools76.mode80:not(:has(*)),[data-bar80]:not(:has(*)){display:none!important}.tools97>summary{margin-top:2px}#v-habits .two:has(>[data-min=bad])>div:not(.card){order:-1}.more97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--dim)}.more97>summary::-webkit-details-marker{display:none}.more97>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}.more97[open]>summary::after{transform:rotate(225deg) translateY(-2px)}.mb97{display:grid;gap:10px;padding-top:4px}.top97 [data-help97] svg{width:16px;height:16px}.det p{margin:0;font-size:15px}
 .ab{display:flex;flex-wrap:wrap;gap:6px}
 .ab button{background:var(--fill);border-radius:999px;font-size:15px;font-weight:500;padding:0 13px;display:inline-flex;gap:6px;align-items:center}.ab svg{width:17px;height:17px}
 .ab .on{background:var(--accentf,var(--accent));color:var(--on-accent)}
@@ -2213,6 +2213,19 @@ function rowDet(i){const k=kindOf(i),id=esc(i.id),segs=k==='buy'?[['now','Needed
   <div class="seg wide" role="group">${segs.map(([v,lb])=>`<button data-ia="lane" data-v="${v}" data-id="${id}" aria-pressed="${i.lane===v}">${t(lb)}</button>`).join('')}</div>
   ${top}${busy?prepHtml(i):''}<details class="more97" data-more97="${id}"${MORE97.has(i.id)?' open':''}><summary>${esc(t('More'))}</summary><div class="mb97">${more}</div></details></div>`}
 const MORE97=new Set();
+// v97: a tick lands first, Things-style: the circle fills with a check, then the row slides off and the list closes up.
+// Moving a task to another lane slides it out the same way. Blocks and finished rows only get the tick. Motion off skips it all.
+document.addEventListener('click',e=>{
+ const ck=e.target.closest('.row [data-ck], .blk [data-bdone], .row .det [data-ia="lane"]:not([aria-pressed="true"])');
+ if(!ck||ck.__go97||window.__fast97||still()||e.target.closest('dialog'))return;
+ const row=ck.closest('.row,.blk');if(!row||row.__mo97)return;
+ e.stopImmediatePropagation();e.preventDefault();row.__mo97=1;
+ const lane=ck.dataset.ia==='lane',go=()=>{ck.__go97=1;row.__mo97=0;ck.click();ck.__go97=0};
+ if(!lane)ck.classList.add('tick97');
+ if(!lane&&(row.classList.contains('blk')||row.classList.contains('fin')))return setTimeout(go,200);
+ const h=row.offsetHeight;row.style.overflow='hidden';
+ setTimeout(()=>{row.animate([{opacity:1,transform:'none',height:h+'px'},{opacity:0,transform:'translateX(16px)',height:h+'px',offset:.5},{opacity:0,transform:'translateX(16px)',height:'0px',paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',marginBottom:'0px',borderWidth:'0px'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}).onfinish=go},lane?0:150)
+},true);
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('[data-more97]'))return;d.open?MORE97.add(d.dataset.more97):MORE97.delete(d.dataset.more97)},true);
 // Help me: every helper for this task in one list, one line each; a row taps the same button as before
 function help97(i){
@@ -8853,7 +8866,7 @@ function renderNow(){
     ${nsec('xtra',t('If you feel like more'),xtra.length,xtra.map(b=>blk(b,B)).join(''))}
     ${nsec('before',t('Done and earlier'),before.length+ePast.length,ePast.map(evrow).join('')+before.map(b=>blk(b,B)).join(''))}
     ${slSoon()?'':slNowRow()}${nsec('out',t('Beyond today'),out.length,out.map(x=>`<div class="evr" data-cd="${x.d}" role="button" tabindex="0"><span class="tm2">${esc(fmt(x.d))}${x.at?' '+esc(x.at):''}</span><b>${esc(x.k)}</b>${ic(x.i)}</div>`).join(''))}
-    <button class="lnk" data-tm="day">${t('See the whole day')}</button>${ulCtl()}`;applyMode80(first);ub68Vis()}
+    ${ulCtl()}`;applyMode80(first);ub68Vis()}
 
 // ---------- Calendar: month grid, one day's agenda, .ics in and out
 // Visibility rules are scoped to a feed and its original UID. Never mutate the source event.

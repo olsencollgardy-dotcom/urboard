@@ -27,6 +27,7 @@ TD = '2026-12-06'
 
 # Stand-in for the platform: db (collection/where/onSnapshot/doc.set/delete), sample.json and desktop.install
 OPEN97 = """
+window.__fast97 = 1;  // v97's tick motion waits ~0.45 s; older checks tick at once
 // v97 folds a task's less used buttons under More: the older checks open it by themselves (window.__mo97.disconnect() stops that)
 window.__mo97 = new MutationObserver(() => document.querySelectorAll('details.more97:not([open])').forEach(d => { if (!d.__o97) { d.__o97 = 1; d.open = true } }));
 addEventListener('DOMContentLoaded', () => window.__mo97.observe(document.body, { subtree: true, childList: true }));
@@ -3338,6 +3339,12 @@ with sync_playwright() as p:
     t97.evaluate("document.querySelector('#nowv .tools97').open = true"); t97.wait_for_timeout(100); t97.click('#nowv [data-simple80]'); t97.wait_for_timeout(400)
     check('v97 Today: in One thing the energy bar stays', t97.is_visible('#feelW'))
     t97.click('#nowv [data-simple80]') if t97.locator('#nowv [data-simple80]').is_visible() else None
+    t97.evaluate("window.__fast97 = 0; go('board')"); t97.wait_for_timeout(400)
+    rid = t97.evaluate("document.querySelector('#next .row [data-ck]').dataset.ck")
+    t97.click(f'#next [data-ck="{rid}"]'); t97.wait_for_timeout(60)
+    mid = [t97.locator(f'#next [data-ck="{rid}"].tick97').count(), doc('items', rid, t97)['lane']]
+    t97.wait_for_timeout(800)
+    check('v97 motion: a tick shows its check first, then the row slides off and the task is done', mid[0] == 1 and mid[1] != 'done' and doc('items', rid, t97)['lane'] == 'done' and t97.locator(f'#next [data-ck="{rid}"]').count() == 0, str(mid))
     check('v97 task page no errors', not t97.errs, '; '.join(t97.errs))
     t97.close()
     b.close()
