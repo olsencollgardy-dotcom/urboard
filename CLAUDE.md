@@ -144,6 +144,15 @@ Frank writes in a mix of Polish and English, informally. Keep answers short and 
 - **Shared lists (Frank said yes on 16 Dec 2026):** `S.lists95` names them, a task in one has `sh95`. Links come from the cloud: `supabase/share95.sql` (applied as migration `share95_list_links`): `private.share95` keeps only the token's SHA-256, a role (edit/view), stop and expiry. `share95_make/links/stop` are for board members; `share95_open/do` take the token and work for anyone (anon), only on that list's tasks (tick, untick, add, comment), at most 200 changes an hour per link, names without e-mails. The guest page is `pages/share.html` (GitHub Pages, free). Guests' changes land in the task as `gl95` (and comments with `g95`); Activity and `notice95` show them. Test the SQL only in a rolled-back transaction (see `tests/out/share95_dry.sql` locally) or with made-up rows; the browser test fakes the cloud.
 - **Tests:** `tests/test_v95.py` (days view), `test_v95b.py` (repeats), `test_v95c.py` (week plan), `test_v95d.py` (habits), `test_v95e.py` (Make tasks), `test_v95f.py` (notes, PDF: needs pdf.js in `tests/out/dl-pdfjs-dist`), `test_v95g.py` (shared lists, guest page). `tests/a11y_axe.py` runs axe on every screen. `.github/workflows/tests.yml` runs the suite on GitHub in three jobs.
 
+## v97 notes
+
+- **A task opens calm** (`rowDet`): title and step, then Now / Next / Waiting / Later, then Start now (or Lock in), Today and **Help me** (`help97`). Everything else (Work together, Prepare work, Plan in parts, groups, Ask Claude, Break it down, handoff, email, up/down, hide, Edit) is under **More** (`details.more97`, kept open per task in `MORE97`). Claude's answer (`prep` ok/q/run) shows above More.
+- **Help me** lists the task's helpers, one line each; a row clicks the same button under More (only the ones that exist for that task). Things to buy and research items get Ask Claude with their own line, and `prepAI` tells Claude what fits (where to get it, what to check).
+- **Now** folds Quick plan, Autopilot and My progress under More tools (`tools97`, key `now`); Workspace stays beside One thing (a v94 check).
+- **Tests:** every test page opens `details.more97` by itself (`OPEN97`, added to every browser context in `test_board.py`), so older checks still reach their buttons; the "v97" section turns that off (`window.__mo97.disconnect()`) and checks the folded state.
+- **Accessibility:** `tests/a11y_axe.py` (axe-core 4.14.1 from npm) finds nothing serious or critical. Dark mode: `--blue` is `#5aa9ff` for text; filled buttons use `--blueb` / `--accentf` (deeper, white text at 4.5:1). Use `background:var(--accentf,var(--accent))` for a new filled accent button.
+- **Shared lists on the board:** `lists95()`, `listView95(id)`, `notice95()`; the Tasks bar has Shared lists (`data-shl95`), a chip per list (`data-f93="sh:<id>"`), rows show `.sh95b`.
+
 ## Data (not in this repo)
 
 - The data is in the Supabase project **frank-board** (ref `uvevyzrievrevwnlbnws`), and inside Claude also in the artifact's own database.
