@@ -294,7 +294,7 @@ h1{font-size:34px;line-height:1.08;font-weight:700;letter-spacing:-.022em;margin
 .ck::before{content:"";width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--dim2);transition:background-color .2s}
 .ck:hover::before{box-shadow:inset 0 0 0 2px var(--green)}.fin .ck::before{background:var(--green);box-shadow:none}
 .fin .kw{color:var(--dim);text-decoration:line-through}
-.det{padding:0 0 14px 44px;display:grid;gap:10px}.more97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--dim)}.more97>summary::-webkit-details-marker{display:none}.more97>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}.more97[open]>summary::after{transform:rotate(225deg) translateY(-2px)}.mb97{display:grid;gap:10px;padding-top:4px}.top97 [data-help97] svg{width:16px;height:16px}.det p{margin:0;font-size:15px}
+.det{padding:0 0 14px 44px;display:grid;gap:10px}#v-habits .two:has(>[data-min=bad])>div:not(.card){order:-1}.more97>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px;font-weight:600;color:var(--dim)}.more97>summary::-webkit-details-marker{display:none}.more97>summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease}.more97[open]>summary::after{transform:rotate(225deg) translateY(-2px)}.mb97{display:grid;gap:10px;padding-top:4px}.top97 [data-help97] svg{width:16px;height:16px}.det p{margin:0;font-size:15px}
 .ab{display:flex;flex-wrap:wrap;gap:6px}
 .ab button{background:var(--fill);border-radius:999px;font-size:15px;font-weight:500;padding:0 13px;display:inline-flex;gap:6px;align-items:center}.ab svg{width:17px;height:17px}
 .ab .on{background:var(--accentf,var(--accent));color:var(--on-accent)}
@@ -9494,7 +9494,7 @@ function openH(h){let cur=h?{...h}:{id:'h'+Date.now().toString(36),name:'',min:6
       if(nx.name){commit([{c:'habits',id:nx.id,next:nx,prev:isNew?null:cur}],isNew?t('Added: {k}',{k:nx.name}):null);isNew=false}cur=nx},
     h?[[t('Delete'),()=>{commit([{c:'habits',id:cur.id,next:null,prev:cur}],t('Deleted: {k}',{k:cur.name}));sh.close()},'del']]:[])}
 function renderHabits(){weekly89();renderImpact();renderWeek();const m=badDay();
-  head(habits.length?t('Bad habits: {h} a week',{h:hm(m*7)}):t('What regular work gets you'),t('Good habits build up, bad ones eat your deadlines'));
+  head(habits.length?t('Bad habits: {h} a week',{h:hm(m*7)}):t('Habits'),t('Good habits build up, bad ones eat your deadlines'));
   $('badN').textContent=habits.length||'';$('bad').innerHTML=[...habits].sort((a,b)=>hLv(b)-hLv(a)||(+b.min||0)-(+a.min||0)).map(hrow).join('')||`<p class="none">${t('Nothing yet. Add what pulls you away, e.g. scrolling at night.')}</p>`;
   renderHit();document.querySelector('[data-min="hit"]').hidden=!habits.length}
 // the old single "worst habit" setting becomes the first bad habit, once
