@@ -27,6 +27,7 @@ a=s[:s.index('    pg = page()')]+s[s.index('    # ---- v58:'):s.index('    ST = 
         def plan():return z.evaluate("window.__cols.plan.get('2026-12-07').blocks")
         z.click('[data-fit74]');z.click('[data-session75]');z.wait_for_timeout(430)
         txt=z.inner_text('#rows75')
+        print('preview',txt[:230])
         ck('preview only',len(plan())==1)
         ck('mobile fit',fit())
         ck('busy time and adaptive estimate','11:20–11:50' in txt)

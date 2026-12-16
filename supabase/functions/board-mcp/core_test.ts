@@ -70,7 +70,7 @@ Deno.test("handshake: initialize, initialized notification, tools/list, ping, er
   ok(nt.status === 202, "notification → 202 with no body");
   const tl = await (await post(h, { jsonrpc: "2.0", id: 3, method: "tools/list" })).json();
   const names = tl.result.tools.map((t: Data) => t.name).join(",");
-  ok(names === "usage,today,week,find_tasks,add_task,change_task,finish_task,add_note,find_notes,add_event", "tool list: " + names);
+  ok(names === "today,week,find_tasks,add_task,change_task,finish_task,add_note,find_notes,add_event", "tool list: " + names);
   ok(tl.result.tools.every((t: Data) => (t.inputSchema as Data).type === "object" && typeof t.description === "string"), "every tool has a schema and a description");
   ok((await (await post(h, { jsonrpc: "2.0", id: 4, method: "ping" })).json()).result !== undefined, "ping");
   ok((await (await post(h, { jsonrpc: "2.0", id: 5, method: "nope/x" })).json()).error.code === -32601, "unknown method → -32601");
@@ -170,20 +170,4 @@ Deno.test("only board members; usage noted at most every 10 minutes", async () =
   ok(writes.filter((x) => x === "meta/mcp").length === 1, "not noted again within 10 minutes");
   await post(h, { jsonrpc: "2.0", id: 99, method: "tools/list" });
   ok(writes.filter((x) => x === "meta/mcp").length === 1, "listing tools isn't 'use'");
-});
-
-Deno.test("usage: counts tool calls per AI app, live", async () => {
-  const { h, get } = fake();
-  const as = (ua: string, name: string) =>
-    h(new Request(BASE, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer good", "user-agent": ua }, body: JSON.stringify({ jsonrpc: "2.0", id: ++n, method: "tools/call", params: { name, arguments: {} } }) }));
-  await as("Claude-User", "today");
-  await as("openai-mcp/1.0.0", "today");
-  await as("codex-mcp-client/0.177.4", "week");
-  await as("Python/3.14 aiohttp", "today");
-  await post(h, { jsonrpc: "2.0", id: ++n, method: "tools/list" });
-  const d = (get("meta", "mcp-use")!.days as Record<string, Record<string, number>>)["2026-12-09"];
-  ok(d.claude === 1 && d.gpt === 2 && d.other === 1, "per app: " + JSON.stringify(d));
-  ok(get("meta", "mcp")?.via === "claude", "last-used note names the app");
-  const u = await call(h, "usage");
-  ok(u.data.today.gpt === 2 && u.data.recent[0].app === "other" && u.data.recent.length === 4, "usage tool reads it back");
 });
